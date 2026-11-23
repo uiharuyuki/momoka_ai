@@ -6,7 +6,7 @@ const profile = readFileSync(new URL('../src/pages/ContentPages.tsx', import.met
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
 
 test('Profile opens as a character-first AI VTuber hero instead of a document grid', () => {
-  for (const className of ['profile-hero', 'profile-visual', 'profile-identity', 'profile-intro-copy', 'profile-facts', 'profile-about', 'profile-ai-section', 'profile-related']) {
+  for (const className of ['profile-hero', 'profile-identity', 'profile-intro-copy', 'profile-facts', 'profile-about', 'profile-ai-section', 'profile-related']) {
     assert.match(profile, new RegExp(`className="${className}`))
   }
   assert.match(profile, /<h1[^>]*>小鳥遊ももか<\/h1>/)
@@ -15,14 +15,16 @@ test('Profile opens as a character-first AI VTuber hero instead of a document gr
   assert.doesNotMatch(profile, /BASIC PROFILE|SPEECH STYLE|CHARACTER DETAILS/)
 })
 
-test('Profile keeps one pose and expression viewer but does not turn outfits into a Profile feature', () => {
-  assert.match(profile, /const profileViews = \[/)
-  assert.match(profile, /通常/)
-  assert.match(profile, /笑顔/)
-  assert.match(profile, /考え中/)
-  assert.match(profile, /className="profile-view-switcher"/)
-  assert.match(profile, /aria-pressed=\{characterView === view\.id\}/)
-  assert.doesNotMatch(profile, /衣装切替|COSTUME/)
+test('Profile renders the accessible 3D outfit viewer with a working fallback', () => {
+  assert.match(profile, /<OutfitViewer \/>/)
+  const viewer = readFileSync(new URL('../src/pages/outfit/OutfitViewer.tsx', import.meta.url), 'utf8')
+  assert.match(viewer, /className="profile-visual outfit-card"/)
+  assert.match(viewer, /IMG5038_v3\.draco\.glb/)
+  assert.match(viewer, /front\.webp/)
+  assert.match(viewer, /正面/)
+  assert.match(viewer, /後ろ姿/)
+  assert.match(viewer, /左右にドラッグ/)
+  assert.match(viewer, /正面の画像を表示/)
 })
 
 test('Profile provides Talk and Voice routes without embedding a full audio library', () => {

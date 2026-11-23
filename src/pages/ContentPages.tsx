@@ -1,12 +1,6 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PageHeading, Placeholder } from '../components/Wireframe'
-
-const profileViews = [
-  { id: 'standard', label: '通常', placeholder: 'CHARACTER / STANDARD POSE' },
-  { id: 'smile', label: '笑顔', placeholder: 'CHARACTER / SMILE POSE' },
-  { id: 'thinking', label: '考え中', placeholder: 'CHARACTER / THINKING POSE' },
-]
+import { PageHeading } from '../components/Wireframe'
+import { OutfitViewer } from './outfit/OutfitViewer'
 
 const profileFacts = [
   { label: '誕生日', value: '未設定' },
@@ -16,23 +10,10 @@ const profileFacts = [
 ]
 
 export function ProfilePage() {
-  const [characterView, setCharacterView] = useState(profileViews[0].id)
-  const activeView = profileViews.find((view) => view.id === characterView) ?? profileViews[0]
-
   return (
     <main id="main-content" className="content-page profile-page">
       <section className="profile-hero" aria-labelledby="profile-name">
-        <div className="profile-visual">
-          <span className="profile-visual-label">CHARACTER VIEW</span>
-          <Placeholder label={activeView.placeholder} className="profile-character" />
-          <div className="profile-view-switcher" role="group" aria-label="表情とポーズを切り替える">
-            {profileViews.map((view) => (
-              <button type="button" key={view.id} aria-pressed={characterView === view.id} onClick={() => setCharacterView(view.id)}>
-                {view.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <OutfitViewer />
 
         <header className="profile-identity">
           <p className="profile-kicker">AI VTUBER</p>
