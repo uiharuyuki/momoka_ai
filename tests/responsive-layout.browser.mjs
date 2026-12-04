@@ -45,7 +45,7 @@ try{
  const composer=await p.locator('.message-form').boundingBox();const header=await p.locator('.site-header').boundingBox()
  if(width<=720)assert.ok(composer.y>=header.y+header.height-1 && composer.y+composer.height<=height+1,'composer outside the usable viewport')
  await p.screenshot({path:`${out}/${width}x${height}-conversation.png`,fullPage:true})
- await p.getByRole('button',{name:'最初の画面へ'}).click()
+ await p.getByRole('button',{name:'会話を閉じる（履歴は残ります）'}).click()
  const tabs=[]
  const openMenu=async()=>{const trigger=p.getByRole('button',{name:'メニューを開く'});if(await trigger.isVisible())await trigger.click()}
  for(const tab of ['Profile','Activities','Voice','Goods']){

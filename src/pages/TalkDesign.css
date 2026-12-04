@@ -544,3 +544,21 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   from { clip-path: inset(0 0 0 100%); }
   to { clip-path: inset(0); }
 }
+
+/* Intro: character centered, composer bottom-center (desktop); notes shared with mobile. */
+.intro-note {
+  position: absolute; left: 12px; top: calc(100% + 5px); margin: 0; padding: 3px 10px;
+  border-radius: 12px; background: var(--scene-paper); color: var(--scene-ink); font-size: 12px;
+}
+.reopen-talk {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0;
+  min-height: 40px; padding: 0 18px; border: 2px solid var(--scene-line); border-radius: 999px;
+  background: var(--scene-paper); color: var(--scene-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.reopen-talk:focus-visible { outline: 3px solid #8a2550; outline-offset: 2px; }
+@media (min-width: 721px) and (min-height: 521px) {
+  .talk-page-intro .intro-composer { right: auto; left: 50%; translate: -50% 0; width: min(560px, 46vw); bottom: 7%; }
+  .talk-page-intro .portrait-stack { left: 50%; }
+}
+.intro-note { max-width: calc(100% - 24px); line-height: 1.4; }
+@media (max-width: 720px) { .intro-note { font-size: 11px; max-width: calc(100% - 130px); } }

@@ -308,10 +308,8 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     })
   }
 
-  function resetTalk() {
+  function closeTalk() {
     setMode('intro')
-    setMessages([])
-    setInput('')
     setEyeState('open')
     setSmile(false)
     if (smileTimer.current !== null) { window.clearTimeout(smileTimer.current); smileTimer.current = null }
@@ -329,7 +327,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       <label className="visually-hidden" htmlFor="message-input">メッセージ（100文字まで）</label>
       <input ref={textInput} id="message-input" name="message" value={input}
         aria-describedby="input-limit" aria-invalid={countInput(input) > INPUT_LIMIT}
-        placeholder={mode === 'conversation' ? 'ももかにメッセージを入力' : undefined} autoComplete="off"
+        placeholder="ももかに話しかけてみてね" autoComplete="off"
         onChange={(event) => setInput(event.target.value)}
         onCompositionStart={() => { composing.current = true }}
         onCompositionEnd={() => { composing.current = false }}
@@ -370,13 +368,16 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
         <section className="intro-composer" aria-label="会話を始める" aria-describedby="talk-preview-note">
           {composer}
           <div className="intro-feedback" hidden={!input}>{counter}</div>
-          <p className="visually-hidden" id="talk-preview-note">デザイン確認用 · 固定返信です。実際のAIには送信しません。</p>
+          <p className="intro-note" id="talk-preview-note">デザイン確認用 · 固定返信です。実際のAIには送信しません。</p>
+          {messages.length > 0 && (
+            <button type="button" className="reopen-talk" onClick={() => setMode('conversation')}>会話を開く</button>
+          )}
         </section>
       ) : (
         <section className="conversation-panel" aria-labelledby="conversation-title">
           <header className="conversation-heading">
             <div><span className="wire-label">DESIGN PREVIEW · 固定返信</span><h2 id="conversation-title">ももかと話す</h2></div>
-            <button type="button" disabled={replyPending} className="reset-talk" onClick={resetTalk}>最初の画面へ</button>
+            <button type="button" disabled={replyPending} className="reset-talk" aria-label="会話を閉じる（履歴は残ります）" onClick={closeTalk}>閉じる</button>
           </header>
           <div ref={history} className="conversation-log conversation-history" role="log" aria-label="会話履歴" aria-live="polite" aria-relevant="additions" tabIndex={0}>
             {messages.map((message) => (
