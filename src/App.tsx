@@ -35,7 +35,13 @@ function App() {
 
   return (
     <div className={`site-shell ${isTalk ? 'site-shell-talk' : ''}`}>
-      <a className="skip-link" href="#main-content">本文へ移動</a>
+      <a className="skip-link" href="#main-content" onClick={(event) => {
+        event.preventDefault()
+        const main = document.getElementById('main-content')
+        if (!main) return
+        if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1')
+        main.focus()
+      }}>本文へ移動</a>
       <Header onInfo={() => setInfo('サイト情報')} />
       <Routes>
         <Route path="/" element={<TalkPage portraitMode={portraitMode} />} />

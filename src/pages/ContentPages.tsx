@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { PageHeading } from '../components/Wireframe'
-import { OutfitViewer } from './outfit/OutfitViewer'
+import momokaPortrait from '../assets/momoka-approved.webp'
 
 const profileFacts = [
   { label: '誕生日', value: '未設定' },
@@ -13,7 +13,9 @@ export function ProfilePage() {
   return (
     <main id="main-content" className="content-page profile-page">
       <section className="profile-hero" aria-labelledby="profile-name">
-        <OutfitViewer />
+        <div className="profile-visual">
+          <img className="profile-portrait" src={momokaPortrait} alt="ピンクの長い髪に深緑のスウェットを着た、小鳥遊ももか" width="580" height="790" />
+        </div>
 
         <header className="profile-identity">
           <p className="profile-kicker">AI VTUBER</p>

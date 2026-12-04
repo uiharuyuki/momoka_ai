@@ -20,30 +20,19 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base + '#/profile')
-  const viewer = page.locator('.profile-visual')
-  await viewer.waitFor()
-  assert.equal(await viewer.locator('h2').innerText(), '衣装を眺める')
-  await viewer.locator('.outfit-poster').waitFor()
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.profile-visual')
-    return el?.getAttribute('data-state') === 'ready' || el?.getAttribute('data-state') === 'error'
-  }, null, { timeout: 30000 })
-  assert.equal(await viewer.locator('.outfit-views button').count(), 3)
-  assert.equal(await viewer.locator('.outfit-views button').nth(0).innerText(), '正面')
-  assert.equal(await viewer.locator('.outfit-views button').nth(2).innerText(), '後ろ姿')
-  const state = await viewer.getAttribute('data-state')
-  if (state === 'ready') {
-    assert.equal(await viewer.locator('model-viewer').count(), 1)
-    assert.equal(await viewer.locator('.outfit-views button').nth(1).isDisabled(), false)
-  } else {
-    assert.match(await viewer.getByRole('status').innerText(), /正面の画像を表示/)
-    assert.equal(await viewer.locator('.outfit-poster').isVisible(), true)
-  }
+  const portrait = page.locator('.profile-visual img.profile-portrait')
+  await portrait.waitFor()
+  assert.equal(await page.locator('model-viewer').count(), 0)
+  assert.ok(await portrait.evaluate(img => img.complete && img.naturalWidth > 0))
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  assert.match(page.url(), /#\/profile$/)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'main-content')
   await page.setViewportSize({ width: 390, height: 844 })
   const dimensions = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
   assert.ok(dimensions.scroll <= dimensions.client, JSON.stringify(dimensions))
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ status: 'passed', viewerState: state, mobileWidth: dimensions.client }))
+  console.log(JSON.stringify({ status: 'passed', mobileWidth: dimensions.client }))
 } finally {
   if (browser) await browser.close()
   if (server) server.kill('SIGTERM')

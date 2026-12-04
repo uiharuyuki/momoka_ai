@@ -15,16 +15,15 @@ test('Profile opens as a character-first AI VTuber hero instead of a document gr
   assert.doesNotMatch(profile, /BASIC PROFILE|SPEECH STYLE|CHARACTER DETAILS/)
 })
 
-test('Profile renders the accessible 3D outfit viewer with a working fallback', () => {
-  assert.match(profile, /<OutfitViewer \/>/)
-  const viewer = readFileSync(new URL('../src/pages/outfit/OutfitViewer.tsx', import.meta.url), 'utf8')
-  assert.match(viewer, /className="profile-visual outfit-card"/)
-  assert.match(viewer, /IMG5038_v3\.draco\.glb/)
-  assert.match(viewer, /front\.webp/)
-  assert.match(viewer, /正面/)
-  assert.match(viewer, /後ろ姿/)
-  assert.match(viewer, /左右にドラッグ/)
-  assert.match(viewer, /正面の画像を表示/)
+test('Profile shows the approved standing portrait and no 3D viewer', () => {
+  assert.match(profile, /momoka-approved\.webp/)
+  assert.match(profile, /className="profile-portrait"/)
+  assert.doesNotMatch(profile, /OutfitViewer|model-viewer|\.glb/)
+})
+
+test('Skip link moves focus to main without rewriting the router hash', () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  assert.match(app, /className="skip-link"[\s\S]*event\.preventDefault\(\)[\s\S]*main\.focus\(\)/)
 })
 
 test('Profile provides Talk and Voice routes without embedding a full audio library', () => {
