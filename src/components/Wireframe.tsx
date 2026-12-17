@@ -109,7 +109,7 @@ export function InformationDialog({ topic, choose, close, portraitMode, choosePo
         {topic !== 'サイト情報' && <p>{topic === 'Credits'
           ? '人物画像はAI生成を使用しています。ロゴは仮の文字表記です。正式なクレジットは制作中です。'
           : topic === 'Privacy'
-            ? 'このデザインプレビューは固定返信です。入力を外部のAIへ送信せず、会話はページを閉じると消えます。個人情報は入力しないでください。'
+            ? 'このワイヤーフレームは固定返信です。入力を外部のAIへ送信せず、会話はページを閉じると消えます。個人情報は入力しないでください。'
             : '小鳥遊ももか公式サイトの卒業制作・デザイン確認版です。実際のAI会話や活動実績を示すものではありません。'}</p>}
         <form method="dialog"><button type="submit">閉じる</button></form>
       </dialog>

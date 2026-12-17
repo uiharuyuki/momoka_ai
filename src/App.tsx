@@ -27,7 +27,7 @@ function App() {
   useLayoutEffect(() => {
     document.body.classList.toggle('talk-is-open', isTalk)
     const title = navigation.find((item) => item.path === pathname)?.label ?? 'Not found'
-    document.title = `${title} | 小鳥遊ももか デザインプレビュー`
+    document.title = `${title} | 小鳥遊ももか ワイヤーフレーム`
     document.getElementById('root')?.scrollTo(0, 0)
     window.scrollTo(0, 0)
     return () => document.body.classList.remove('talk-is-open')
