@@ -400,7 +400,6 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
         <div className="glitch-bars"><i /><i /><i /></div>
       </div>
       <div className="scene-picker" role="group" aria-label="場面を選ぶ">
-        <span className="scene-picker-label" aria-hidden="true">場面</span>
         {(Object.keys(sceneLabels) as SceneId[]).map(id => (
           <button key={id} type="button" aria-pressed={stageScene.id === id} onClick={() => changeScene(id)}>{sceneLabels[id]}</button>
         ))}

@@ -548,7 +548,8 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 /* Intro: character centered, composer bottom-center (desktop); notes shared with mobile. */
 .intro-note {
   position: absolute; left: 12px; top: calc(100% + 5px); margin: 0; padding: 3px 10px;
-  border-radius: 12px; background: var(--scene-paper); color: var(--scene-ink); font-size: 12px;
+  background: none; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .02em;
+  text-shadow: 0 0 3px rgb(50 20 45 / 95%), 0 0 7px rgb(50 20 45 / 80%), 0 1px 2px rgb(50 20 45 / 90%);
 }
 .reopen-talk {
   position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0;
@@ -630,7 +631,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   padding: 5px 8px; background: rgb(255 249 244 / 82%); border: 1px solid var(--scene-line, #d8a6bb);
   border-radius: 999px; backdrop-filter: blur(6px); font-size: 12px; color: var(--scene-ink, #5a3348);
 }
-.scene-picker-label { padding: 0 4px; font-weight: 700; letter-spacing: .08em; }
 .scene-picker button {
   font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 999px;
   padding: 4px 11px; min-height: 28px; cursor: pointer;
@@ -639,7 +639,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 .scene-picker button:focus-visible { outline: 2px solid #af677f; outline-offset: 2px; }
 @media (max-width: 720px) {
   .scene-picker { left: auto; right: 8px; top: 50%; bottom: auto; flex-direction: column; align-items: stretch; border-radius: 18px; gap: 2px; padding: 6px; }
-  .scene-picker-label { text-align: center; padding: 0 0 2px; }
   .scene-picker button { padding: 6px 10px; min-height: 36px; }
   .scene-tag { left: auto; right: 8px; bottom: auto; top: calc(50% + 170px); max-width: 120px; text-align: center; }
 }
