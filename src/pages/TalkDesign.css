@@ -193,32 +193,6 @@
   .site-header > nav {
     position: fixed; top: 0; right: 0; margin: 0; z-index: 5;
   }
-  .site-header .navigation {
-    display: grid;
-    grid-template-columns: repeat(5, clamp(66px, 6.4vw, 128px)) 45px;
-    gap: 0;
-    background: var(--menu-fill);
-  }
-  .navigation li + li { border-inline-start: 1px solid rgb(255 255 255 / 50%); }
-  .site-header .navigation :is(a, button) {
-    width: 100%; min-height: clamp(44px, 3.15vw, 60px); padding: 0 4px;
-    justify-content: center; color: white;
-    font-size: clamp(14px, 1.08vw, 21px); line-height: 1.2;
-  }
-  .site-header .navigation button {
-    border: 0; border-radius: 0; background: transparent; white-space: nowrap;
-  }
-  .navigation a[aria-current="page"] { background: #8a2550; }
-  .site-header .navigation a.active::after { content: none; }
-  .site-header .navigation :is(a, button):focus-visible {
-    background: #f5c2d2; color: #67213f; outline: 2px solid currentColor; outline-offset: -4px;
-  }
-  @media (hover: hover) {
-    .site-header .navigation :is(a, button):hover { background: #f5c2d2; color: #67213f; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .site-header .navigation :is(a, button) { transition: background-color 140ms ease, color 140ms ease; }
-  }
 }
 
 /* Both Talk modes share one viewport-sized street and portrait. */
@@ -506,26 +480,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 .intro-note { max-width: calc(100% - 24px); line-height: 1.4; }
 @media (max-width: 720px) { .intro-note { font-size: 11px; max-width: calc(100% - 130px); } }
 
-/* Flat, plain menu while the site design is being reworked. */
-.site-shell { --menu-fill: #fffaf9; --menu-ink: #432d38; }
-@media (min-width: 721px) {
-  .site-header .navigation { background: var(--menu-fill); border-bottom-left-radius: 0; box-shadow: none; }
-  .navigation li + li { border-inline-start: 0; }
-  .site-header .navigation :is(a, button) { color: var(--menu-ink); }
-  .site-header .navigation a[aria-current="page"] { background: transparent; color: var(--menu-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--menu-ink); }
-  .site-header .navigation :is(a, button):focus-visible { background: #f1e4e6; color: var(--menu-ink); }
-  @media (hover: hover) {
-    .site-header .navigation :is(a, button):hover { background: #f1e4e6; color: var(--menu-ink); }
-  }
-}
-@media (max-width: 720px), (max-width: 960px) and (max-height: 520px) and (pointer: coarse) {
-  .site-shell .menu-trigger { color: var(--menu-ink); background: var(--menu-fill); box-shadow: none; }
-  .site-shell .menu-trigger:not(:disabled):hover { background: #f1e4e6; }
-  .mobile-menu { color: var(--menu-ink); background: #fffaf9; }
-  .menu-links li + li { border-top-color: #e6d6d9; }
-  .menu-links a[aria-current="page"] { color: var(--menu-ink); }
-}
-
 /* ===== 場面切替（仮）: 仮背景＋グリッチ演出。文字・入力欄には効かせない ===== */
 .scene-photo { position: absolute; inset: -3px; background: center / cover no-repeat; opacity: 0; filter: saturate(.85); }
 .scene-photo[data-on] { opacity: 1; }
@@ -579,3 +533,34 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   .scene-picker { left: 8px; top: 56px; bottom: auto; padding: 3px 6px; }
   .scene-picker button { padding: 3px 9px; min-height: 28px; }
   }
+
+/* ===== メニュー: フォルダタブ（2026-12-18採用）=====
+   上端からぶら下がる紙色のタブ。塗りと線は入力欄・吹き出しと同じ。現在地だけ長く下がり、濃いピンクの塗り。 */
+@media (min-width: 721px) {
+  .site-shell .site-header .navigation {
+    display: flex; align-items: flex-start; gap: 6px; background: transparent;
+    margin-right: clamp(16px, 1.8vw, 32px);
+  }
+  .site-shell .site-header .navigation li { border: 0; }
+  .site-shell .site-header .navigation :is(a, button) {
+    display: flex; align-items: center; justify-content: center; width: auto; min-height: 0; margin: 0;
+    padding: 12px clamp(14px, 1.3vw, 22px) 11px;
+    font-size: clamp(14px, 1.08vw, 18px); font-weight: 400; line-height: 1.2; white-space: nowrap; text-decoration: none;
+    color: var(--tab-ink); background: var(--tab-paper);
+    border: 2px solid var(--tab-line); border-top: 0; border-radius: 0 0 14px 14px;
+    box-shadow: 0 3px 10px rgb(80 30 60 / 10%);
+  }
+  .site-shell .site-header .navigation button { padding-inline: 13px; cursor: pointer; }
+  .site-shell .site-header .navigation a[aria-current="page"] {
+    padding-bottom: 24px; color: #fff; font-weight: 600; background: var(--tab-accent); border-color: var(--tab-accent);
+  }
+  .site-shell .site-header .navigation :is(a, button):focus-visible {
+    background: var(--tab-hover); color: var(--tab-ink); outline: 2px solid #8a2550; outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .site-shell .site-header .navigation :is(a, button):not([aria-current="page"]):hover { background: var(--tab-hover); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .site-shell .site-header .navigation :is(a, button) { transition: padding 220ms ease, background-color 160ms ease; }
+  }
+}
