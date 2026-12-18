@@ -1,4 +1,4 @@
-.site-shell { --tab-paper: #fff7f2; --tab-line: #d99bad; --tab-ink: #5e463a; --tab-accent: #af677f; --tab-hover: #fae4ec; display: flex; flex-direction: column; min-height: 100dvh; }
+.site-shell { --tab-glass: rgb(255 248 250 / 58%); --tab-glass-strong: rgb(255 248 250 / 90%); --tab-line: rgb(255 255 255 / 75%); --tab-ink: #432d38; --tab-current-ink: #782344; --tab-hover: rgb(255 255 255 / 86%); display: flex; flex-direction: column; min-height: 100dvh; }
 .site-shell-talk { height: 100dvh; min-height: 0; overflow: hidden; }
 .site-header {
   flex: 0 0 76px;
@@ -255,7 +255,7 @@
 }
 
 /* Compact navigation is shared by Talk and the four content pages.
-   PCのフォルダタブと同じ作り: 右上にぶら下がる「MENU」タブを押すと、上から紙が下りてくる。 */
+   PCのフォルダタブと同じ作り: 右上にぶら下がる「MENU」タブを押すと、上から すりガラス風のシートが下りてくる。 */
 .menu-square { display: none; }
 @media (max-width: 720px), (max-width: 960px) and (max-height: 520px) and (pointer: coarse) {
   .site-shell { padding-bottom: env(safe-area-inset-bottom); }
@@ -263,22 +263,24 @@
   .menu-square {
     display: inline-flex; align-items: center; justify-content: center;
     padding: calc(14px + env(safe-area-inset-top)) 20px 12px;
-    border: 2px solid var(--tab-line); border-top: 0; border-radius: 0 0 14px 14px;
+    border: 1px solid var(--tab-line); border-top: 0; border-radius: 0 0 14px 14px;
     font: 700 13px/1 Arial, sans-serif; letter-spacing: .12em;
-    color: var(--tab-ink); background: var(--tab-paper); cursor: pointer;
+    color: var(--tab-ink); background: var(--tab-glass); cursor: pointer;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
   .menu-trigger {
     position: fixed; z-index: 7; top: 0; right: max(18px, env(safe-area-inset-right));
-    box-shadow: 0 3px 10px rgb(80 30 60 / 12%);
+    box-shadow: 0 3px 10px rgb(80 30 60 / 10%);
   }
   .menu-trigger:not(:disabled):hover { background: var(--tab-hover); }
   html:has(.mobile-menu[open]) { overflow: hidden; }
   .mobile-menu {
     inset: 0 0 auto 0; width: 100%; max-width: none; height: auto; max-height: 100dvh; margin: 0;
     padding: 0 max(18px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
-    border: 2px solid var(--tab-line); border-top: 0; border-radius: 0 0 26px 26px;
-    color: var(--tab-ink); background: var(--tab-paper);
-    box-shadow: 0 8px 24px rgb(80 30 60 / 20%);
+    border: 1px solid var(--tab-line); border-top: 0; border-radius: 0 0 26px 26px;
+    color: var(--tab-ink); background: rgb(255 248 250 / 80%);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: 0 8px 24px rgb(80 30 60 / 16%);
     overflow-y: auto; overscroll-behavior: contain;
   }
   .menu-masthead {
@@ -286,24 +288,22 @@
     min-height: calc(62px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top);
   }
   .menu-masthead .brand-wordmark { align-self: center; font-size: 13px; font-weight: 500; letter-spacing: .14em; }
-  .menu-masthead .menu-square {
-    padding-top: 14px; padding-bottom: 20px; color: #fff; background: var(--tab-accent); border-color: var(--tab-accent);
-  }
+  .menu-masthead .menu-square { padding-top: 14px; padding-bottom: 20px; background: var(--tab-glass-strong); color: var(--tab-current-ink); }
   .menu-links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
   .menu-links a {
     display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px;
     border-radius: 14px; color: inherit; text-decoration: none;
     font: 400 clamp(19px, 5.2vw, 22px)/1.2 Arial, sans-serif; letter-spacing: .02em;
   }
-  .menu-links a::before { content: ''; width: 6px; height: 22px; border-radius: 3px; background: var(--tab-line); opacity: .7; }
-  .menu-links a[aria-current="page"] { color: #fff; font-weight: 700; background: var(--tab-accent); }
-  .menu-links a[aria-current="page"]::before { height: 30px; background: #fff; opacity: 1; }
+  .menu-links a::before { content: ''; width: 6px; height: 22px; border-radius: 3px; background: rgb(120 35 68 / 22%); }
+  .menu-links a[aria-current="page"] { color: var(--tab-current-ink); font-weight: 700; background: var(--tab-glass-strong); }
+  .menu-links a[aria-current="page"]::before { height: 30px; background: #ff9ccb; }
   @media (hover: hover) { .menu-links a:not([aria-current="page"]):hover { background: var(--tab-hover); } }
   .menu-info, .menu-info:not(:disabled):hover {
     display: block; margin-top: 12px; padding: 0 6px; color: inherit; background: transparent; border: 0; font-size: 13px; opacity: .75; cursor: pointer;
   }
   .mobile-menu :focus-visible, .menu-trigger:focus-visible { outline: 2px solid #8a2550; outline-offset: 2px; }
-  .mobile-menu::backdrop { background: rgb(60 30 50 / 28%); }
+  .mobile-menu::backdrop { background: rgb(60 30 50 / 22%); }
   @media (prefers-reduced-motion: no-preference) {
     .mobile-menu {
       transform: translateY(-102%);

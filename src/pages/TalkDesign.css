@@ -534,28 +534,30 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   .scene-picker button { padding: 3px 9px; min-height: 28px; }
   }
 
-/* ===== メニュー: フォルダタブ（2026-12-18採用）=====
-   上端からぶら下がる紙色のタブ。塗りと線は入力欄・吹き出しと同じ。現在地だけ長く下がり、濃いピンクの塗り。 */
+/* ===== メニュー: フォルダタブ・すりガラス風（2026-12-18採用）=====
+   上端からぶら下がる半透明のタブ。現在地だけ長く下がり、濃い色の塗りは使わず、不透明寄りの白と太字の濃い文字で示す。 */
 @media (min-width: 721px) {
   .site-shell .site-header .navigation {
-    display: flex; align-items: flex-start; gap: 6px; background: transparent;
+    display: flex; align-items: flex-start; gap: 5px; background: transparent;
     margin-right: clamp(16px, 1.8vw, 32px);
   }
   .site-shell .site-header .navigation li { border: 0; }
+  .site-shell .site-header .navigation a.active::after { content: none; }
   .site-shell .site-header .navigation :is(a, button) {
     display: flex; align-items: center; justify-content: center; width: auto; min-height: 0; margin: 0;
     padding: 12px clamp(14px, 1.3vw, 22px) 11px;
     font-size: clamp(14px, 1.08vw, 18px); font-weight: 400; line-height: 1.2; white-space: nowrap; text-decoration: none;
-    color: var(--tab-ink); background: var(--tab-paper);
-    border: 2px solid var(--tab-line); border-top: 0; border-radius: 0 0 14px 14px;
-    box-shadow: 0 3px 10px rgb(80 30 60 / 10%);
+    color: var(--tab-ink); background: var(--tab-glass);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--tab-line); border-top: 0; border-radius: 0 0 13px 13px;
+    box-shadow: 0 3px 10px rgb(80 30 60 / 8%);
   }
   .site-shell .site-header .navigation button { padding-inline: 13px; cursor: pointer; }
   .site-shell .site-header .navigation a[aria-current="page"] {
-    padding-bottom: 24px; color: #fff; font-weight: 600; background: var(--tab-accent); border-color: var(--tab-accent);
+    padding-bottom: 24px; color: var(--tab-current-ink); font-weight: 700; background: var(--tab-glass-strong);
   }
   .site-shell .site-header .navigation :is(a, button):focus-visible {
-    background: var(--tab-hover); color: var(--tab-ink); outline: 2px solid #8a2550; outline-offset: 2px;
+    background: var(--tab-hover); outline: 2px solid #8a2550; outline-offset: 2px;
   }
   @media (hover: hover) {
     .site-shell .site-header .navigation :is(a, button):not([aria-current="page"]):hover { background: var(--tab-hover); }
