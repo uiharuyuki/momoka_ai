@@ -7,6 +7,8 @@ import eyesHalf from '../assets/momoka-eyes-half.webp'
 import eyesClosed from '../assets/momoka-eyes-closed.webp'
 import mouthSmile from '../assets/momoka-mouth-smile.webp'
 import sendArrow from '../assets/send-arrow.svg'
+import { costumeById, costumes } from '../stage/costumes'
+import { useCostume, type StagePage } from '../stage/stage'
 
 type Message = { id: number; role: 'character' | 'user'; text: string }
 type TalkMode = 'intro' | 'conversation'
@@ -116,7 +118,9 @@ function BubbleOutline({ shape }: { shape: string }) {
     observer.observe(button)
     observer.observe(portrait)
     observer.observe(stage)
-    return () => observer.disconnect()
+    // 他のページから戻った時、ももかは CSS の transform で動いてくる（大きさの変化として検知されない）。動き終わったら向け直す。
+    stage.addEventListener('transitionend', aim)
+    return () => { observer.disconnect(); stage.removeEventListener('transitionend', aim) }
   }, [shape])
   return <svg className="bubble-outline" ref={outline} aria-hidden="true"><path /></svg>
 }
@@ -203,7 +207,9 @@ function TopicSuggestions({ onChoose }: { onChoose: (question: string) => void }
     observer.observe(portrait)
     element.querySelectorAll('.hero-topic').forEach(button => observer.observe(button))
     if (portrait instanceof HTMLImageElement && !portrait.complete) portrait.addEventListener('load', run, { once: true })
-    return () => observer.disconnect()
+    // 他のページから戻った直後は、ももかがまだ動いている。動き終わったら置き直す。
+    stage.addEventListener('transitionend', run)
+    return () => { observer.disconnect(); stage.removeEventListener('transitionend', run) }
   }, [visible])
 
   return (
@@ -219,7 +225,18 @@ function TopicSuggestions({ onChoose }: { onChoose: (question: string) => void }
   )
 }
 
-export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitMode }) {
+// ステージ全体（背景のカメラ・場面・ももかの立ち絵）と、Talkの会話を1つの部品で持つ。
+// App のルーターの外側に1つだけ置き、ページを移動してもアンマウントしない。だから会話・入力途中の文字・場面・衣装は
+// 他のページへ行って戻っても残る。Talk 以外のページでは、会話の部品（話題の吹き出し・入力欄・会話パネル・場面ボタン）は出さず、
+// ステージは背景として読み上げから外す（aria-hidden）。ページごとの構図は data-page 属性に対する CSS（src/stage/Stage.css）で決める。
+export function TalkStage({ portraitMode: preference, page }: { portraitMode: PortraitMode; page: StagePage }) {
+  const isTalk = page === 'talk'
+  const pageRef = useRef(page)
+  useLayoutEffect(() => { pageRef.current = page }, [page])
+  const { costume, loaded } = useCostume()
+  const outfit = costumeById[costume]
+  const costumeRef = useRef(outfit)
+  useLayoutEffect(() => { costumeRef.current = outfit }, [outfit])
   const [mode, setMode] = useState<TalkMode>('intro')
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -228,10 +245,11 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
   const [smile, setSmile] = useState(false)
   const [sipping, setSipping] = useState(false)
   const cupImage = useRef<HTMLImageElement>(null)
-  const portraitMode = preference === 'tapioca' || (preference === 'auto' && sipping) ? 'tapioca' : 'neutral'
+  // タピオカを飲む絵は基本R1だけにある。ほかの衣装の時は、飲まずに普通の表情のまま。
+  const portraitMode = outfit.tapioca && (preference === 'tapioca' || (preference === 'auto' && sipping)) ? 'tapioca' : 'neutral'
   const portraitModeRef = useRef<PortraitMode>(portraitMode)
   useLayoutEffect(() => { portraitModeRef.current = portraitMode }, [portraitMode])
-  const scene = useRef<HTMLElement>(null)
+  const scene = useRef<HTMLDivElement>(null)
   const [stageScene, setStageScene] = useState<Scene>({ id: 'street', url: null })
   const [glitching, setGlitching] = useState(false)
   const sceneRef = useRef<SceneId>('street')
@@ -298,7 +316,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       }, 20000 + Math.random() * 20000)
     }
     const takeSip = () => {
-      if (!cupImage.current?.naturalWidth || smileTimer.current !== null) {
+      if (!cupImage.current?.naturalWidth || smileTimer.current !== null || !costumeRef.current.tapioca) {
         later(takeSip, 3000)
         return
       }
@@ -366,10 +384,11 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     }
   }, [])
 
+  // 会話パネルは Talk 以外のページでは出さないので、戻ってきて出し直した時も最新の発言まで送る。
   useEffect(() => {
     const element = history.current
     if (element) element.scrollTop = element.scrollHeight
-  }, [messages])
+  }, [messages, isTalk, mode])
 
   function runGlitch(swap: () => void) {
     glitchTimers.current.forEach(id => window.clearTimeout(id))
@@ -512,6 +531,8 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     }
 
     function down(event: PointerEvent) {
+      // 場面のジェスチャーは Talk だけ。ほかのページでは本文の操作・スクロールを優先して、意図して無効にする。
+      if (pageRef.current !== 'talk') return
       if (busy || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
       if ((event.target as Element).closest(blocked)) return
       const art = element?.querySelector('.momoka-portrait')?.getBoundingClientRect()
@@ -561,6 +582,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       cancelBack()
     }
     function wheel(event: WheelEvent) {
+      if (pageRef.current !== 'talk') return
       if ((event.target as Element).closest('.conversation-panel')) return
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
       const now = performance.now()
@@ -673,27 +695,40 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     </>
   )
 
+  // Talk の時だけ、ステージ自体が本文（main）になる。ほかのページでは本文は別の <main> で、ステージは背景。
+  // 要素の種類を変えるとアンマウントされるので、div のまま role と id だけを切り替える。
   return (
-    <main ref={scene} id="main-content" className={`talk-page talk-page-${mode}`} data-glitch={glitching ? 'on' : undefined} data-scene={stageScene.id}>
-      <h1 className="visually-hidden">Talk</h1>
+    <div ref={scene} className={`talk-page stage-root talk-page-${isTalk ? mode : 'away'}`} data-page={page}
+      role={isTalk ? 'main' : undefined} id={isTalk ? 'main-content' : undefined} aria-hidden={isTalk ? undefined : true}
+      data-glitch={glitching ? 'on' : undefined} data-scene={stageScene.id} data-costume={costume}>
+      {isTalk && <h1 className="visually-hidden">Talk</h1>}
       <div className="street-camera" aria-hidden="true">
         <div className="scene-photo" data-on={stageScene.url ? '' : undefined}
           style={stageScene.url ? { backgroundImage: `url("${stageScene.url}")` } : undefined} />
         <div className="scene-peek" />
         <div className="glitch-bars"><i /><i /><i /></div>
       </div>
-      <div className="scene-picker" role="group" aria-label="場面を選ぶ" title="ももかをタップ、または背景を左右にスワイプしても切り替えられます">
+      {isTalk && <div className="scene-picker" role="group" aria-label="場面を選ぶ" title="ももかをタップ、または背景を左右にスワイプしても切り替えられます">
         {(Object.keys(sceneLabels) as SceneId[]).map(id => (
           <button key={id} type="button" aria-pressed={stageScene.id === id} onClick={() => changeScene(id)}>{sceneLabels[id]}</button>
         ))}
-      </div>
+      </div>}
 
       <section className="character-stage" aria-label="キャラクター表示エリア">
         <div className="portrait-depth">
-          <div className="portrait-stack" data-portrait-mode={portraitMode} data-eye-state={eyeState} data-smile={smile}>
+          <div className="portrait-stack" data-portrait-mode={portraitMode} data-eye-state={eyeState} data-smile={smile}
+            data-overlays={outfit.overlays ? undefined : 'off'}>
             <div className="portrait-empty-handed">
-              <img className="momoka-portrait" src={momokaNeutral} width="1024" height="1536"
-                alt={portraitMode === 'neutral' ? '商店街で振り向く小鳥遊ももか' : ''} fetchPriority="high" />
+              {/* 衣装の切替: 同じ立ち絵の上で、新しい衣装の層をふわっと重ねてから古い層を消す（クロスフェード）。
+                  基本R1の絵は位置の基準（吹き出しの配置・テスト）でもあるので、常に置いたまま透明度だけを変える。 */}
+              <img className="momoka-portrait" data-costume-id="r1" data-active={costume === 'r1' ? '' : undefined}
+                src={momokaNeutral} width="1024" height="1536"
+                alt={portraitMode === 'neutral' && costume === 'r1' ? '商店街で振り向く小鳥遊ももか' : ''} fetchPriority="high" />
+              {costumes.filter(item => item.id !== 'r1' && loaded.includes(item.id)).map(item => (
+                <img key={item.id} className="portrait-layer" data-costume-id={item.id}
+                  data-active={costume === item.id ? '' : undefined} src={item.src} width="1024" height="1536"
+                  alt={costume === item.id ? `${item.label}衣装（${item.description}）の小鳥遊ももか` : ''} />
+              ))}
               <img className="portrait-layer portrait-eyes eyes-half" src={eyesHalf} width="1024" height="1536" alt="" />
               <img className="portrait-layer portrait-eyes eyes-closed" src={eyesClosed} width="1024" height="1536" alt="" />
               <img className="portrait-layer portrait-mouth" src={mouthSmile} width="1024" height="1536" alt="" />
@@ -702,10 +737,10 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
               alt={portraitMode === 'tapioca' ? 'タピオカミルクティーをストローで飲む小鳥遊ももか' : ''} />
           </div>
         </div>
-        {mode === 'intro' && <TopicSuggestions onChoose={chooseTopic} />}
+        {isTalk && mode === 'intro' && <TopicSuggestions onChoose={chooseTopic} />}
       </section>
 
-      {mode === 'intro' ? (
+      {!isTalk ? null : mode === 'intro' ? (
         <section className="intro-composer" aria-label="会話を始める" aria-describedby="talk-preview-note">
           {composer}
           <div className="intro-feedback" hidden={!input}>{counter}</div>
@@ -743,6 +778,6 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
           {composer}
         </section>
       )}
-    </main>
+    </div>
   )
 }

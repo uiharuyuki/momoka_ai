@@ -1,0 +1,445 @@
+/* ===== 地続きのステージ（2026-12-18）=====
+   背景（実写風の場面）とももかの立ち絵は、ルーターの外側の .stage-root に1つだけ置き、ページを移動しても作り直さない。
+   メニューでページを替えると、.stage-root の data-page が変わり、背景のカメラ（.street-camera）とももか（.character-stage）が
+   CSSの transform で動く。本文は .stage-page（各ページの <main>）として、場面の上に細い線・小さな文字・余白で重ねる。
+   塗りは最小限の淡い白（紙色）だけ。読みにくい側にだけ、紙色の薄いベールを敷く。
+   レイアウトは2種類: 横長（PC・タブレット横・スマホ横）＝ももかと本文を左右に並べる／縦長（スマホ・タブレット縦）＝ももかを上、本文を下から重ねる。 */
+
+.site-stage {
+  --stage-ink: #432d38;
+  --stage-ink-soft: #66505a;
+  --stage-accent: #782344;
+  --stage-paper: rgb(255 248 250);
+  --stage-line: rgb(120 35 68 / 26%);
+  --stage-line-strong: rgb(120 35 68 / 52%);
+  --stage-glow: rgb(255 156 203 / 55%);
+  --stage-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --stage-ease: cubic-bezier(.65, .02, .2, 1);
+  --stage-move: 1000ms;
+  position: relative;
+  isolation: isolate;
+}
+
+/* ステージ本体: 画面いっぱいに固定。Talk ではこれ自体が本文（role="main"）。 */
+.talk-page.stage-root { position: fixed; inset: 0; z-index: 0; }
+.site-shell-talk .talk-page.stage-root { z-index: 1; }
+
+/* Talk 以外のページ: ヘッダー（ロゴ）・本文・フッターをステージの上に重ねる。 */
+.site-stage:not(.site-shell-talk) > .site-header {
+  position: relative; z-index: 3; border-bottom: 0; background: transparent;
+}
+.site-stage:not(.site-shell-talk) .logo-placeholder {
+  color: var(--stage-ink);
+  text-shadow: 0 0 6px rgb(255 248 250 / 95%), 0 0 14px rgb(255 248 250 / 80%);
+}
+.site-stage:not(.site-shell-talk) .brand-tagline { border-left-color: var(--stage-line-strong); }
+.site-stage > .site-footer {
+  position: relative; z-index: 2; border-top: 0; color: var(--stage-ink);
+}
+.site-stage > .site-footer nav {
+  background: rgb(255 248 250 / 78%); border-radius: 999px; padding: 0 6px;
+}
+.site-stage > .site-footer a { font-size: 11px; letter-spacing: .08em; }
+.site-stage > .site-footer a + a { border-left-color: var(--stage-line); }
+
+/* ----- ももかとカメラの構図 -----
+   Talk の2つの配置（入力前・会話中）は TalkDesign.css のまま。Talk 以外では .talk-page-away になり、ここで構図を決める。
+   変数: --cam = 背景カメラの transform、--fig = ももか（.character-stage）の transform。原点は顔（目の中心）の基準位置。 */
+.talk-page-away .street-camera { transform: var(--cam, none); }
+.talk-page-away .character-stage { overflow: visible; transform: var(--fig, none); transform-origin: 50% 27.5%; }
+.talk-page-away .portrait-stack { left: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .talk-page-away .street-camera,
+  .talk-page-away .character-stage { transition: transform var(--stage-move) var(--stage-ease), transform-origin var(--stage-move) var(--stage-ease); }
+  .talk-page .portrait-stack { transition: left var(--stage-move) var(--stage-ease); }
+}
+
+/* 横長: ももかと本文を左右に並べる。 */
+@media (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  /* Profile: 大きく寄って左に立つ。カメラも寄る。 */
+  .stage-root[data-page='profile'] { --cam: translate(3.5%, 2%) scale(1.2); --fig: translate(-23vw, 9dvh) scale(1.22); }
+  /* Voice: 少し引いて右に立つ。 */
+  .stage-root[data-page='voice'] { --cam: translate(-2%, -.5%) scale(1.05); --fig: translate(27vw, 7dvh) scale(.9); }
+  /* Activities: 小さく右端へ。カメラは左へ振る。 */
+  .stage-root[data-page='activities'] { --cam: translate(6%, -1.5%) scale(1.15); --fig: translate(36vw, 26dvh) scale(.66); }
+  /* Goods: 左寄りで中くらい。カメラは右上へ寄る。 */
+  .stage-root[data-page='goods'] { --cam: translate(-6.5%, 3%) scale(1.18); --fig: translate(-34vw, 14dvh) scale(.84); }
+  /* そのほか（ページが見つからない等）: 少し引いて左。 */
+  .stage-root[data-page='other'] { --cam: scale(1.08); --fig: translate(-20vw, 8dvh) scale(.9); }
+}
+/* 縦長: ももかを上に、本文を下から重ねる。 */
+@media not all and (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  .talk-page-away .character-stage { transform-origin: 50% 27.5%; }
+  .stage-root[data-page='profile'] { --cam: translate(4%, 2%) scale(1.18); --fig: translate(0, 0) scale(.92); }
+  .stage-root[data-page='voice'] { --cam: translate(-3%, 0) scale(1.08); --fig: translate(14vw, -1dvh) scale(.74); }
+  .stage-root[data-page='activities'] { --cam: translate(5%, -1%) scale(1.14); --fig: translate(22vw, -3dvh) scale(.6); }
+  .stage-root[data-page='goods'] { --cam: translate(-5%, 2%) scale(1.16); --fig: translate(-12vw, -2dvh) scale(.7); }
+  .stage-root[data-page='other'] { --cam: scale(1.08); --fig: translate(0, -2dvh) scale(.7); }
+}
+@media (max-width: 720px) {
+  /* スマホでは Talk の立ち絵の基準位置が左寄り（29.5%）なので、ほかのページでは中央基準に揃える。 */
+  .talk-page-away .portrait-stack { left: 50%; top: max(30%, 150px); width: min(118vw, 66dvh); min-width: 0; }
+  .talk-page-away .character-stage { transform-origin: 50% max(30%, 150px); }
+}
+
+/* ----- 本文（各ページの <main>）----- */
+.site-stage .stage-page {
+  position: relative; z-index: 1; flex: 1 0 auto;
+  width: 100%; max-width: none; margin: 0; padding: 0;
+  color: var(--stage-ink);
+}
+.stage-sheet { position: relative; box-sizing: border-box; min-width: 0; }
+/* 読みにくい側だけに敷く紙色のベール（固定。背景は隠さない）。 */
+.stage-page::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--veil, none);
+}
+@media (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  .stage-sheet {
+    width: var(--sheet-w); margin-left: var(--sheet-x);
+    padding: clamp(92px, 13dvh, 132px) 0 clamp(40px, 7dvh, 72px);
+  }
+  .profile-page { --sheet-x: 51vw; --sheet-w: min(43vw, 640px);
+    --veil: linear-gradient(90deg, transparent 36%, rgb(255 248 250 / 72%) 48%, rgb(255 248 250 / 88%) 60%); }
+  .voice-page { --sheet-x: max(4vw, 32px); --sheet-w: min(50vw, 740px);
+    --veil: linear-gradient(270deg, transparent 37%, rgb(255 248 250 / 74%) 45%, rgb(255 248 250 / 88%) 53%); }
+  .activities-page { --sheet-x: max(4vw, 32px); --sheet-w: min(62vw, 960px);
+    --veil: linear-gradient(270deg, transparent 25%, rgb(255 248 250 / 74%) 33%, rgb(255 248 250 / 88%) 41%); }
+  .goods-page { --sheet-x: max(33vw, 260px); --sheet-w: min(62vw, 920px);
+    --veil: linear-gradient(90deg, transparent 25%, rgb(255 248 250 / 74%) 31%, rgb(255 248 250 / 88%) 38%); }
+  .notfound-page { --sheet-x: 48vw; --sheet-w: min(44vw, 560px);
+    --veil: linear-gradient(90deg, transparent 34%, rgb(255 248 250 / 72%) 46%, rgb(255 248 250 / 86%) 58%); }
+}
+@media not all and (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  .stage-sheet {
+    margin-top: var(--sheet-top, 52dvh);
+    padding: 26px clamp(18px, 5vw, 40px) 36px;
+    background: rgb(255 248 250 / 93%);
+    border-top: 1px solid var(--stage-line-strong);
+    box-shadow: 0 -18px 40px rgb(255 248 250 / 55%);
+  }
+  .stage-sheet::before {
+    content: ''; position: absolute; top: -1px; left: clamp(18px, 5vw, 40px); width: 56px; height: 3px; background: var(--stage-accent);
+  }
+  .profile-page { --sheet-top: 58dvh; }
+  .voice-page { --sheet-top: 46dvh; }
+  .activities-page { --sheet-top: 40dvh; }
+  .goods-page { --sheet-top: 44dvh; }
+  .notfound-page { --sheet-top: 56dvh; }
+  .site-stage .stage-page { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* 共通の文字: 小さな等幅ラベル・細い線。 */
+.stage-page .stage-index, .stage-label {
+  font-family: var(--stage-mono); font-size: 11px; letter-spacing: .16em; color: var(--stage-accent);
+}
+.stage-index { display: inline-block; margin-right: 12px; padding-right: 12px; border-right: 1px solid var(--stage-line-strong); }
+.stage-page a { color: inherit; }
+.stage-page :focus-visible { outline: 2px solid #8a2550; outline-offset: 3px; }
+.stage-page .button-link, .stage-page .catalog-return a, .stage-page .goods-store .button-link {
+  min-height: 44px; padding: 8px 22px; border: 1px solid var(--stage-line-strong); border-radius: 999px;
+  background: rgb(255 248 250 / 70%); color: var(--stage-accent); font-size: 14px; font-weight: 600; letter-spacing: .04em;
+}
+.stage-page .button-link:hover { background: var(--stage-paper); border-color: var(--stage-accent); }
+.stage-page .profile-primary-action, .stage-page .catalog-primary {
+  background: var(--stage-accent); border-color: var(--stage-accent); color: var(--stage-paper);
+}
+.stage-page .profile-primary-action:hover, .stage-page .catalog-primary:not(:disabled):hover { background: #5f1834; color: var(--stage-paper); }
+
+/* ----- ページ切替の見出し（約1秒だけ大きく出る。動きを減らす設定では出さない）----- */
+.page-flash {
+  position: fixed; inset: 0; z-index: 6; pointer-events: none;
+  display: grid; align-content: center; justify-items: center; gap: 10px;
+  color: var(--stage-accent);
+  animation: page-flash 1000ms cubic-bezier(.2, .7, .2, 1) both;
+}
+.page-flash > span { position: relative; z-index: 1; }
+.page-flash::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 46% 30% at var(--flash-x, 50%) 50%, rgb(255 248 250 / 78%), rgb(255 248 250 / 0) 100%);
+}
+.page-flash-index { font-family: var(--stage-mono); font-size: 12px; letter-spacing: .3em; }
+.page-flash-en {
+  font: 300 clamp(48px, 10vw, 156px)/1 Arial, sans-serif; letter-spacing: .14em; padding-left: .14em;
+  text-shadow: 0 0 22px var(--stage-glow), 0 0 2px rgb(255 248 250);
+  animation: page-flash-track 1000ms cubic-bezier(.2, .7, .2, 1) both;
+}
+.page-flash-ja { font-size: clamp(13px, 1.5vw, 20px); font-weight: 600; letter-spacing: .32em; padding-left: .32em; color: var(--stage-ink); }
+.page-flash-en::after {
+  content: ''; position: absolute; left: 50%; bottom: -10px; width: 120%; height: 1px; translate: -50% 0;
+  background: var(--stage-line-strong); transform-origin: center; animation: page-flash-line 1000ms cubic-bezier(.2, .7, .2, 1) both;
+}
+@media (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  .page-flash { justify-items: var(--flash-justify, center); padding-inline: 6vw; }
+  .page-flash[data-page='profile'], .page-flash[data-page='goods'], .page-flash[data-page='other'] { --flash-justify: end; --flash-x: 74%; }
+  .page-flash[data-page='voice'], .page-flash[data-page='activities'] { --flash-justify: start; --flash-x: 26%; }
+}
+@keyframes page-flash { 0% { opacity: 0; } 16% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes page-flash-track { 0% { letter-spacing: .3em; filter: blur(6px); } 22% { letter-spacing: .14em; filter: blur(0); } 100% { letter-spacing: .12em; } }
+@keyframes page-flash-line { 0% { transform: scaleX(0); } 30% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .page-flash { display: none; } }
+
+/* 見出しのあとで本文が落ち着く。 */
+@media (prefers-reduced-motion: no-preference) {
+  .site-stage[data-flash] .stage-sheet { animation: sheet-settle 560ms 480ms cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes sheet-settle { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+/* ----- 衣装: 同じ立ち絵の上でのクロスフェード ----- */
+.portrait-stack [data-costume-id] { opacity: 0; z-index: 1; }
+.portrait-stack [data-costume-id][data-active] { opacity: 1; z-index: 2; }
+.portrait-stack .portrait-eyes, .portrait-stack .portrait-mouth { z-index: 3; }
+.portrait-stack[data-overlays='off'] :is(.portrait-eyes, .portrait-mouth) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* 新しい衣装を先に重ねきってから、古い衣装を消す（途中で透けない）。 */
+  .portrait-stack [data-costume-id] { transition: opacity 260ms ease 420ms; }
+  .portrait-stack [data-costume-id][data-active] { transition: opacity 420ms ease; }
+}
+
+/* 衣装ボタン（Profile）。メニューのフォルダタブ・場面ボタンと同じすりガラス風の小さなボタン。 */
+.costume-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; margin: 24px 0 0; }
+.costume-picker-label { font-family: var(--stage-mono); font-size: 10px; letter-spacing: .16em; color: var(--stage-accent); }
+.costume-options {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: fit-content; max-width: 100%;
+  padding: 4px; border: 1px solid var(--tab-line); border-radius: 999px;
+  background: var(--tab-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--tab-ink); font-size: 13px; box-shadow: 0 3px 10px rgb(80 30 60 / 8%);
+}
+.costume-picker button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 13px;
+  border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.costume-picker button:not(:disabled):hover { background: var(--tab-hover); }
+.costume-picker button[aria-pressed='true'] { background: var(--tab-glass-strong); color: var(--tab-current-ink); font-weight: 700; }
+.costume-picker button[aria-busy='true'] { opacity: .6; cursor: progress; }
+.costume-picker button:focus-visible { outline: 2px solid #8a2550; outline-offset: 1px; }
+.costume-code { font-family: var(--stage-mono); font-size: 10px; letter-spacing: .08em; opacity: .75; }
+.costume-current {
+  grid-column: 2; margin: 6px 0 0 14px; font-family: var(--stage-mono); font-size: 10px; letter-spacing: .06em; color: var(--stage-ink-soft);
+}
+@media (max-width: 720px) { .costume-picker button { min-height: 44px; padding-inline: 12px; } }
+
+/* ----- Profile ----- */
+.stage-page .profile-hero { display: block; padding: 0; }
+.stage-page .profile-identity { padding: 0; }
+.stage-page .profile-kicker { display: flex; align-items: center; margin: 0 0 18px; font-family: var(--stage-mono); font-size: 11px; letter-spacing: .2em; color: var(--stage-ink); }
+.stage-page .profile-identity h1 {
+  margin: 0; font-size: clamp(40px, 4.6vw, 72px); font-weight: 600; line-height: 1.05; letter-spacing: .02em; color: var(--stage-ink);
+  text-shadow: 0 0 18px rgb(255 248 250 / 90%);
+}
+.stage-page .profile-romanized {
+  display: flex; align-items: center; gap: 14px; margin: 14px 0 0;
+  font-family: var(--stage-mono); font-size: 12px; letter-spacing: .3em; color: var(--stage-accent);
+}
+.stage-page .profile-romanized::after { content: ''; flex: 1; height: 1px; background: var(--stage-line-strong); }
+.stage-page .profile-intro-copy { padding: 30px 0 0; }
+.stage-page .profile-tagline { margin: 0 0 12px; font-size: clamp(20px, 1.9vw, 28px); font-weight: 600; letter-spacing: .02em; }
+.stage-page .profile-summary { max-width: 34em; margin: 0; color: var(--stage-ink-soft); font-size: 14px; line-height: 2; }
+.stage-page .profile-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.stage-page .profile-actions .button-link { min-width: 148px; }
+.stage-page .profile-socials { display: flex; gap: 8px; margin-top: 16px; }
+.stage-page .profile-socials button {
+  width: 40px; height: 40px; min-height: 0; padding: 0; border: 1px dashed var(--stage-line-strong); border-radius: 50%;
+  background: transparent; font-family: var(--stage-mono); font-size: 10px; color: var(--stage-ink-soft);
+}
+.stage-page .profile-facts {
+  display: grid; grid-template-columns: 1fr; margin: 40px 0 0; padding: 0;
+  border-top: 1px solid var(--stage-line-strong); border-bottom: 0;
+}
+.stage-page .profile-facts > div {
+  display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 16px; align-items: baseline;
+  padding: 12px 0; border: 0; border-bottom: 1px solid var(--stage-line);
+}
+.stage-page .profile-facts dt { margin: 0; font-family: var(--stage-mono); font-size: 11px; letter-spacing: .12em; color: var(--stage-accent); }
+.stage-page .profile-facts dd { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.7; }
+/* 未設定の項目は、仮であることが分かる控えめな見た目。 */
+.stage-page [data-unset] dd {
+  justify-self: start; padding: 1px 10px; border: 1px dashed var(--stage-line-strong); border-radius: 999px;
+  font-size: 12px; font-weight: 400; color: var(--stage-ink-soft);
+}
+.stage-page .profile-about, .stage-page .profile-ai-section {
+  display: block; padding: 44px 0 0; border: 0;
+}
+.stage-page .profile-section-heading { display: flex; align-items: baseline; gap: 16px; margin-bottom: 16px; }
+.stage-page .profile-section-heading > span,
+.stage-page .profile-related > div > span { order: -1; font-family: var(--stage-mono); font-size: 11px; letter-spacing: .16em; color: var(--stage-accent); }
+.stage-page .profile-section-heading h2, .stage-page .profile-related h2 { margin: 0; font-size: clamp(20px, 1.8vw, 26px); font-weight: 600; line-height: 1.3; letter-spacing: .02em; }
+.stage-page .profile-about-copy > p { max-width: 36em; margin: 0; font-size: 15px; line-height: 2; }
+.stage-page .profile-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.stage-page .profile-tags span {
+  padding: 3px 10px; border: 1px dashed var(--stage-line-strong); border-radius: 999px;
+  font-family: var(--stage-mono); font-size: 10px; letter-spacing: .12em; color: var(--stage-ink-soft);
+}
+.stage-page .profile-ai-grid { display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--stage-line-strong); }
+.stage-page .profile-ai-grid article {
+  display: grid; grid-template-columns: 3em minmax(0, 1fr); column-gap: 12px; min-height: 0;
+  padding: 14px 0; border: 0; border-bottom: 1px solid var(--stage-line); border-radius: 0; background: transparent;
+}
+.stage-page .profile-ai-grid article > span { grid-row: span 2; font-family: var(--stage-mono); font-size: 11px; letter-spacing: .1em; color: var(--stage-accent); padding-top: 3px; }
+.stage-page .profile-ai-grid h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.stage-page .profile-ai-grid p { margin: 0; color: var(--stage-ink-soft); font-size: 13px; line-height: 1.8; }
+.stage-page .profile-related {
+  display: block; margin: 44px 0 0; padding: 0; border-radius: 0; background: transparent;
+}
+.stage-page .profile-related > div { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+.stage-page .profile-related nav { display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--stage-line-strong); }
+.stage-page .profile-related nav a {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 4px;
+  border: 0; border-bottom: 1px solid var(--stage-line); border-radius: 0; background: transparent;
+  color: var(--stage-ink); font-size: 17px; font-weight: 600; letter-spacing: .04em; text-decoration: none;
+}
+.stage-page .profile-related nav a span { color: var(--stage-accent); font-size: 12px; font-weight: 400; letter-spacing: .06em; }
+.stage-page .profile-related nav a:hover { transform: none; padding-left: 10px; color: var(--stage-accent); }
+.stage-page .profile-credits { margin: 28px 0 0; text-align: left; font-family: var(--stage-mono); font-size: 10px; letter-spacing: .12em; color: var(--stage-ink-soft); }
+@media (prefers-reduced-motion: no-preference) { .stage-page .profile-related nav a { transition: padding 180ms ease, color 180ms ease; } }
+
+/* ----- Voice / Activities / Goods（共通）----- */
+.stage-page.catalog-page { padding-bottom: 0; }
+.stage-page .catalog-heading { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 0 0 18px; border-bottom: 1px solid var(--stage-line-strong); }
+.stage-page .catalog-eyebrow { color: var(--stage-accent); font-family: var(--stage-mono); font-size: 10px; letter-spacing: .16em; }
+.stage-page .catalog-heading h1 {
+  margin-top: 8px; font: 300 clamp(40px, 5vw, 76px)/1 Arial, sans-serif; letter-spacing: .1em; color: var(--stage-accent);
+  text-shadow: 0 0 18px rgb(255 248 250 / 90%);
+}
+.stage-page .catalog-heading-copy h2 { font-size: clamp(18px, 1.7vw, 24px); font-weight: 600; letter-spacing: .02em; }
+.stage-page .catalog-heading-copy p { margin-top: 6px; color: var(--stage-ink-soft); font-size: 13px; }
+.stage-page .catalog-sample-note { padding: 12px 0 0; color: var(--stage-ink-soft); font-size: 11px; }
+.stage-page .catalog-sample-note > span { border: 1px dashed var(--stage-line-strong); border-radius: 999px; color: var(--stage-accent); font-family: var(--stage-mono); }
+.stage-page .catalog-section { margin-top: 44px; }
+.stage-page .catalog-section-title { padding-bottom: 10px; border-bottom: 1px solid var(--stage-line); }
+.stage-page .catalog-section-title h2 { font-size: clamp(18px, 1.6vw, 22px); font-weight: 600; letter-spacing: .02em; }
+.stage-page .catalog-section-title > span { color: var(--stage-accent); font-family: var(--stage-mono); }
+.stage-page .catalog-toolbar { margin: 16px 0 18px; }
+.stage-page .catalog-filters { gap: 2px; padding: 3px; border: 1px solid var(--stage-line); border-radius: 999px; background: rgb(255 248 250 / 60%); }
+.stage-page .catalog-filters button {
+  min-width: 0; min-height: 44px; padding: 6px 15px; border: 0; border-radius: 999px; background: transparent; color: var(--stage-ink); font-size: 13px;
+}
+.stage-page .catalog-filters button:not(:disabled):hover { background: rgb(255 255 255 / 80%); }
+.stage-page .catalog-filters button[aria-pressed='true'] { background: var(--stage-accent); color: var(--stage-paper); font-weight: 700; }
+.stage-page .catalog-count { color: var(--stage-accent); font-family: var(--stage-mono); font-size: 18px; }
+.stage-page .catalog-count span { color: var(--stage-ink-soft); font-family: inherit; }
+.stage-page .catalog-tag { border: 1px solid var(--stage-line-strong); color: var(--stage-accent); background: transparent; }
+.stage-page .catalog-meta { color: var(--stage-ink-soft); }
+.stage-page .catalog-text-button {
+  min-height: 44px; padding: 8px 2px; border: 0; border-top: 1px solid var(--stage-line); border-radius: 0;
+  background: transparent; color: var(--stage-accent); font-size: 13px; font-weight: 600;
+}
+.stage-page .catalog-text-button:not(:disabled):hover { background: transparent; padding-left: 8px; }
+.stage-page .catalog-inline-note { color: var(--stage-ink-soft); font-size: 12px; }
+.stage-page .catalog-return { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--stage-line-strong); justify-content: flex-start; }
+.stage-page .catalog-return p { color: var(--stage-ink-soft); }
+/* 仮の図版: 灰色の塗りをやめ、紙色の薄い面＋細い線にする。 */
+.stage-page .catalog-art { --art-fill: rgb(255 248 250 / 66%); color: rgb(120 35 68 / 62%); border: 1px solid var(--stage-line); }
+.stage-page .catalog-art::before { border-color: var(--stage-line); }
+.stage-page .catalog-art-mark { color: rgb(120 35 68 / 55%); font-family: var(--stage-mono); }
+.stage-page .catalog-art-label { color: var(--stage-ink-soft); font-family: var(--stage-mono); }
+
+/* Activities */
+.stage-page .activity-feature { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; border-radius: 0; background: transparent; overflow: visible; }
+.stage-page .activity-feature > .catalog-art { min-height: 0; aspect-ratio: 16 / 9; border-radius: 4px; }
+.stage-page .feature-copy { padding: 0; }
+.stage-page .feature-copy h2 { margin: 10px 0; font-size: clamp(20px, 2vw, 28px); line-height: 1.5; letter-spacing: .01em; }
+.stage-page .feature-copy > p:not(.catalog-eyebrow) { color: var(--stage-ink-soft); font-size: 13px; }
+.stage-page .feature-copy button { margin-top: 16px; }
+.stage-page .activity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 22px; }
+.stage-page .activity-card {
+  display: flex; flex-direction: column; min-height: 0; padding: 0; gap: 0;
+  border: 0; border-radius: 0; background: transparent; overflow: visible;
+}
+.stage-page .activity-card > .catalog-art { aspect-ratio: 16 / 9; border-radius: 4px; }
+.stage-page .activity-card-copy { padding: 12px 0 0; }
+.stage-page .activity-card h3 { margin: 10px 0 6px; font-size: 16px; line-height: 1.6; letter-spacing: .01em; }
+.stage-page .activity-card-copy > p { margin-bottom: 12px; color: var(--stage-ink-soft); font-size: 12px; }
+
+/* Voice */
+.stage-page .voice-spotlight > .catalog-art { align-self: start; width: 100%; height: auto; }
+.stage-page .voice-spotlight {
+  display: grid; grid-template-columns: minmax(180px, .62fr) minmax(0, 1.38fr); gap: 26px; margin-top: 28px; padding: 0;
+  border: 0; border-radius: 0; background: transparent;
+}
+.stage-page .voice-spotlight > .catalog-art { min-height: 0; aspect-ratio: 1; border-radius: 50%; }
+.stage-page .voice-player-copy { padding: 0; }
+.stage-page .voice-player-copy h2 { margin: 10px 0; font-size: clamp(24px, 2.6vw, 36px); letter-spacing: .02em; color: var(--stage-ink); }
+.stage-page .voice-player-copy > p:not(.catalog-eyebrow) { color: var(--stage-ink-soft); font-size: 13px; }
+.stage-page .voice-player { margin-top: 20px; padding: 10px 0; border-top: 1px solid var(--stage-line); border-bottom: 1px solid var(--stage-line); }
+.stage-page .voice-play { border: 1px solid var(--stage-line-strong); background: rgb(255 248 250 / 70%); color: var(--stage-ink-soft); }
+.stage-page .voice-seek { accent-color: var(--stage-accent); }
+.stage-page .voice-time { color: var(--stage-ink-soft); font-family: var(--stage-mono); }
+.stage-page .voice-script { border-top: 0; }
+.stage-page .voice-script summary { color: var(--stage-accent); font-weight: 600; }
+.stage-page .voice-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+.stage-page .voice-card {
+  grid-template-columns: 34px minmax(0, 1fr) 44px; gap: 14px; min-height: 0; padding: 14px 0;
+  border: 0; border-bottom: 1px solid var(--stage-line); border-radius: 0; background: transparent;
+}
+.stage-page .voice-card.is-selected { background: linear-gradient(90deg, rgb(255 248 250 / 0), rgb(255 248 250 / 90%) 30%); border-bottom-color: var(--stage-accent); }
+.stage-page .voice-number { color: var(--stage-accent); font-family: var(--stage-mono); font-size: 13px; letter-spacing: .1em; }
+.stage-page .voice-copy h3 { margin: 2px 0; font-size: 16px; letter-spacing: .01em; }
+.stage-page .voice-copy > p { margin: 2px 0 0; color: var(--stage-ink-soft); font-size: 11px; }
+.stage-page .voice-select { width: 44px; height: 44px; min-height: 0; border: 1px solid var(--stage-line-strong); background: transparent; color: var(--stage-accent); }
+.stage-page .voice-select[aria-pressed='true'] { background: var(--stage-accent); border-color: var(--stage-accent); color: var(--stage-paper); }
+
+/* Goods */
+.stage-page .goods-collection {
+  display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; margin-top: 28px; padding: 0;
+  border-radius: 0; background: transparent;
+}
+.stage-page .collection-copy { padding: 0; }
+.stage-page .collection-copy h2 { margin: 10px 0; font-size: clamp(24px, 2.6vw, 36px); line-height: 1.45; letter-spacing: .02em; }
+.stage-page .collection-copy > p:not(.catalog-eyebrow) { color: var(--stage-ink-soft); font-size: 13px; }
+.stage-page .collection-art .catalog-art { border-radius: 90px 90px 6px 6px; }
+.stage-page .collection-art .catalog-art + .catalog-art { border-radius: 6px; }
+.stage-page .goods-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 20px; }
+.stage-page .goods-card { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: left; overflow: visible; }
+.stage-page .product-image { aspect-ratio: 1; border-radius: 4px; }
+.stage-page .goods-card-copy { padding: 10px 0 0; }
+.stage-page .goods-card h3 { margin: 6px 0 2px; font-size: 16px; letter-spacing: .01em; }
+.stage-page .goods-price { margin: 0 0 8px; color: var(--stage-ink-soft); font-size: 12px; }
+.stage-page .goods-store {
+  margin-top: 44px; padding: 20px 0; border: 0; border-top: 1px solid var(--stage-line-strong); border-bottom: 1px solid var(--stage-line); border-radius: 0;
+}
+.stage-page .goods-store h2 { font-size: 20px; letter-spacing: .02em; }
+.stage-page .goods-store p:not(.catalog-eyebrow) { color: var(--stage-ink-soft); }
+
+/* NotFound */
+.stage-page .page-heading { margin: 0 0 24px; text-align: left; }
+.stage-page .page-heading h1 { margin-top: 10px; font-size: clamp(26px, 3vw, 40px); font-weight: 600; }
+.stage-page .back-to-talk { text-align: left; }
+.stage-page .back-to-talk a { color: var(--stage-accent); font-weight: 600; }
+
+/* 中くらいの横長（本文の列が狭い時）。 */
+@media (min-width: 721px) and (min-aspect-ratio: 6/5) and (max-width: 1180px) {
+  .stage-page .activity-grid, .stage-page .goods-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-page .voice-list { grid-template-columns: 1fr; }
+  .stage-page .voice-spotlight { grid-template-columns: minmax(140px, .5fr) minmax(0, 1.5fr); }
+}
+/* 横長でも高さがない（スマホ横など）時は、上の余白を詰める。 */
+@media (min-width: 721px) and (min-aspect-ratio: 6/5) and (max-height: 520px) {
+  .stage-sheet { padding-top: 64px; }
+}
+/* 縦長（スマホ・タブレット縦）。 */
+@media not all and (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  .stage-page .activity-feature, .stage-page .goods-collection { grid-template-columns: 1fr; }
+  .stage-page .voice-spotlight { grid-template-columns: minmax(96px, .4fr) minmax(0, 1.6fr); gap: 18px; }
+  .stage-page .voice-list { grid-template-columns: 1fr; }
+  .stage-page .activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-page .goods-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .stage-page .profile-facts > div { grid-template-columns: 6.5em minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .stage-page .activity-grid { grid-template-columns: 1fr; }
+  .stage-page .voice-spotlight { grid-template-columns: 1fr; }
+  .stage-page .voice-spotlight > .catalog-art { width: min(52%, 180px); }
+  .stage-page .catalog-toolbar { flex-wrap: wrap; }
+  .stage-page .catalog-filters { width: auto; flex-wrap: wrap; border-radius: 22px; }
+  .stage-page .goods-store { flex-direction: column; align-items: stretch; }
+}
+
+/* 情報ダイアログ（About / Credits / Privacy）・カタログの詳細: 紙色＋細い線。 */
+.wire-dialog, .catalog-dialog { color: #432d38; background: rgb(255 248 250); border: 1px solid rgb(120 35 68 / 40%); }
+.wire-dialog::backdrop, .catalog-dialog::backdrop { background: rgb(60 30 50 / 30%); }
+.wire-dialog h2 { font-size: 20px; font-weight: 600; letter-spacing: .04em; color: #782344; }
+.wire-dialog p { line-height: 1.9; font-size: 14px; }
+
+/* スマホなどで縦スクロールバーの溝が出る環境でも、場面の色に近い紙色にする。 */
+html:has(.site-stage) { background: #f3e6de; }

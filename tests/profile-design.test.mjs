@@ -15,9 +15,11 @@ test('Profile opens as a character-first AI VTuber hero instead of a document gr
   assert.doesNotMatch(profile, /BASIC PROFILE|SPEECH STYLE|CHARACTER DETAILS/)
 })
 
-test('Profile shows the approved standing portrait and no 3D viewer', () => {
-  assert.match(profile, /momoka-approved\.webp/)
-  assert.match(profile, /className="profile-portrait"/)
+// 2026-12-18 変更: Profile は別の静止画（momoka-approved.webp）を出さず、ステージの同じ立ち絵が寄って片側に立つ。
+// 「ももかが一瞬消えたり、別のももかが出たりしない」ため。3Dビューアを使わない点は従来どおり。
+test('Profile uses the one stage portrait (no second static portrait) and no 3D viewer', () => {
+  assert.doesNotMatch(profile, /momoka-approved\.webp|<img/)
+  assert.match(profile, /aria-label="衣装を選ぶ"/)
   assert.doesNotMatch(profile, /OutfitViewer|model-viewer|\.glb/)
 })
 
@@ -32,12 +34,23 @@ test('Profile provides Talk and Voice routes without embedding a full audio libr
   assert.doesNotMatch(profile, /<audio/)
 })
 
-test('Profile geometry prioritizes character art and collapses in mobile reading order', () => {
-  assert.match(css, /\.profile-hero[^}]*grid-template-columns:\s*minmax\(0,\s*56fr\)\s*minmax\(360px,\s*44fr\)/s)
-  assert.match(css, /\.profile-visual[^}]*grid-row:\s*1\s*\/\s*3[^}]*min-height:\s*min\(68vh,\s*680px\)/s)
-  assert.match(css, /\.profile-view-switcher[^}]*border-radius:\s*999px/s)
-  assert.match(css, /@media\s*\(max-width:\s*720px\)[\s\S]*\.profile-hero[^}]*grid-template-columns:\s*1fr/s)
-  assert.match(css, /@media\s*\(max-width:\s*720px\)[\s\S]*\.profile-identity[^}]*grid-row:\s*1/s)
-  assert.match(css, /@media\s*\(max-width:\s*720px\)[\s\S]*\.profile-visual[^}]*grid-row:\s*2/s)
-  assert.match(css, /@media\s*\(max-width:\s*720px\)[\s\S]*\.profile-intro-copy[^}]*grid-row:\s*3/s)
+// 2026-12-18 変更: 旧レイアウト（左に立ち絵の枠・右に本文のグリッド）から、場面の上の構図へ。
+// 意図は同じ「キャラクター優先・スマホでは読む順に縦へ」: 横長ではももかが左に大きく立ち、本文は右の列。
+// 縦長ではももかが上、本文は下から重なり、名前 → 衣装 → 紹介文の順に読む。
+test('Profile geometry keeps the character first and collapses in mobile reading order', () => {
+  const stage = readFileSync(new URL('../src/stage/Stage.css', import.meta.url), 'utf8')
+  assert.match(stage, /@media \(min-width: 721px\) and \(min-aspect-ratio: 6\/5\)[\s\S]*\.stage-root\[data-page='profile'\] \{[^}]*--fig: translate\(-[\d.]+vw/)
+  assert.match(stage, /\.profile-page \{ --sheet-x: 5\dvw;/)
+  assert.match(stage, /@media not all and \(min-width: 721px\) and \(min-aspect-ratio: 6\/5\)[\s\S]*\.profile-page \{ --sheet-top: \d+dvh; \}/)
+  const order = ['className="profile-identity"', '<CostumePicker />', 'className="profile-intro-copy"', 'className="profile-facts"']
+  const positions = order.map(token => profile.indexOf(token))
+  assert.ok(positions.every((position, index) => position > 0 && (index === 0 || position > positions[index - 1])), JSON.stringify(positions))
+  assert.doesNotMatch(css, /\.profile-visual|\.profile-view-switcher/)
+})
+
+test('Profile basic facts use only canon values and keep unset items visibly provisional', () => {
+  assert.match(profile, /\{ label: '誕生日', value: '未設定' \}/)
+  assert.match(profile, /\{ label: '身長', value: '未設定' \}/)
+  assert.match(profile, /ミルクティー・焼き菓子・小さな勝負ごと・新メニューを考えること/)
+  assert.match(profile, /data-unset=\{fact\.value === '未設定'/)
 })

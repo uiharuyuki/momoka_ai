@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import './CatalogPages.css'
 
@@ -55,10 +56,11 @@ function DetailDialog({ open, title, children, onClose }: { open: boolean; title
       document.body.style.overflow = previousOverflow
     }
   }, [open])
-  return <dialog ref={ref} className="catalog-dialog" aria-labelledby="catalog-dialog-title" onClose={onClose}>
+  // 詳細ダイアログは本文（main）の外、body の直下に置く（閉じている間のボタンが本文の操作に数えられないように）。
+  return createPortal(<dialog ref={ref} className="catalog-dialog" aria-labelledby="catalog-dialog-title" onClose={onClose}>
     <div className="catalog-dialog-top"><span className="catalog-eyebrow">SAMPLE DETAIL</span><button type="button" onClick={() => ref.current?.close()}>閉じる <span aria-hidden="true">×</span></button></div>
     <h2 id="catalog-dialog-title">{title}</h2>{children}
-  </dialog>
+  </dialog>, document.body)
 }
 
 const activities: { id: string; category: string; title: string; description: string; kind: ArtKind }[] = [
@@ -75,7 +77,7 @@ export function ActivitiesPage() {
   const [selected, setSelected] = useState<(typeof activities)[number] | null>(null)
   const shown = activities.filter(item => filter === 'すべて' || item.category === filter)
   const featured = activities[0]
-  return <main id="main-content" className="content-page catalog-page activities-page">
+  return <main id="main-content" className="content-page stage-page catalog-page activities-page"><div className="stage-sheet">
     <CatalogHeader title="ACTIVITIES" heading="ももかの、いままでとこれから。">お知らせも、動画も、制作のひとこまも。ここから。</CatalogHeader>
     <SampleNotice>活動内容・タイトルはすべて仮です。実際の公開・開催を示すものではありません。</SampleNotice>
     <section className="activity-feature" aria-labelledby="activity-feature-title">
@@ -91,6 +93,7 @@ export function ActivitiesPage() {
       </article>)}</div>
     </section>
     <ReturnToTalk />
+    </div>
     <DetailDialog open={selected !== null} title={selected?.title ?? ''} onClose={() => setSelected(null)}>
       {selected && <><div className="catalog-meta"><span className="catalog-tag">{selected.category}</span><span>サンプル / 日付未定</span></div><CatalogArt kind={selected.kind} label="ARTICLE VISUAL / SAMPLE" className="article-detail-art" /><p>{selected.description}</p><p>記事本文の表示イメージです。実際の活動内容、日付、動画やリンクは、公開する素材が決まってから設定します。</p><p className="catalog-inline-note">実際の活動記録ではありません。</p></>}
     </DetailDialog>
@@ -117,7 +120,7 @@ export function VoicePage() {
     spotlight.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
     spotlight.current?.focus({ preventScroll: true })
   }
-  return <main id="main-content" className="content-page catalog-page voice-page">
+  return <main id="main-content" className="content-page stage-page catalog-page voice-page"><div className="stage-sheet">
     <CatalogHeader title="VOICE" heading="声で、もう少し近くに。">あいさつ、気持ち、何気ない場面。好きなひとことから。</CatalogHeader>
     <SampleNotice>タイトル・台詞は仮のサンプルです。音源未登録のため、再生はできません。</SampleNotice>
     <section ref={spotlight} tabIndex={-1} className="voice-spotlight" aria-labelledby="voice-selected-title">
@@ -135,6 +138,7 @@ export function VoicePage() {
     </section>
     <p className="catalog-inline-note">自動再生・リアルタイム音声生成は行いません。音声の公開時は、この場所から試聴できます。</p>
     <ReturnToTalk />
+    </div>
   </main>
 }
 
@@ -153,7 +157,7 @@ export function GoodsPage() {
   const [view, setView] = useState('正面')
   const shown = products.filter(item => filter === 'すべて' || item.category === filter)
   function showProduct(item: (typeof products)[number]) { setView(item.views[0]); setSelected(item) }
-  return <main id="main-content" className="content-page catalog-page goods-page">
+  return <main id="main-content" className="content-page stage-page catalog-page goods-page"><div className="stage-sheet">
     <CatalogHeader title="GOODS" heading="いつもの場所に、ももかを。">手元に置きたくなるものを、少しずつ。</CatalogHeader>
     <SampleNotice>商品はすべて企画・表示サンプルです。価格や仕様は未定で、購入はできません。</SampleNotice>
     <section className="goods-collection" aria-labelledby="goods-collection-title"><div className="collection-copy"><p className="catalog-eyebrow">COLLECTION 01 / 企画イメージ</p><h2 id="goods-collection-title">そばに置く、<br />小さなももか。</h2><p>毎日に馴染むものから。<br />基本ビジュアルを使ったコレクション案。</p><a className="button-link catalog-primary" href="#goods-items" onClick={event => { event.preventDefault(); document.getElementById('goods-items')?.scrollIntoView({ behavior: 'instant' }); document.getElementById('goods-items')?.focus({ preventScroll: true }) }}>アイテムを見る <span aria-hidden="true">↓</span></a></div><div className="collection-art"><CatalogArt kind="stand" label="ACRYLIC STAND" /><CatalogArt kind="mug" label="MUG" /></div></section>
@@ -162,6 +166,7 @@ export function GoodsPage() {
     </section>
     <section className="goods-store" aria-labelledby="goods-store-title"><div><p className="catalog-eyebrow">EXTERNAL GOODS DEMO</p><h2 id="goods-store-title">外部Goodsサイトを見る。</h2><p>新しいタブでショップのワイヤーを開きます。実際の購入はできません。</p></div><a className="button-link" href="https://uiharuyuki.github.io/momoka-goods-demo/" target="_blank" rel="noopener noreferrer">外部Goodsサイトへ <span aria-hidden="true">↗</span></a></section>
     <ReturnToTalk />
+    </div>
     <DetailDialog open={selected !== null} title={selected?.title ?? ''} onClose={() => setSelected(null)}>{selected && <div className="product-detail"><div><CatalogArt kind={selected.kind} label={`${view} / 仮画像`} className={`product-detail-art${view === selected.views[1] ? ' alternate-view' : ''}`} /><div className="product-views" role="group" aria-label="商品画像の切替">{selected.views.map(option => <button type="button" key={option} aria-pressed={view === option} onClick={() => setView(option)}>{option}</button>)}</div></div><div className="product-detail-copy"><span className="catalog-tag">{selected.category} / サンプル</span><p>{selected.description}</p><dl><div><dt>価格</dt><dd>未定</dd></div><div><dt>サイズ・仕様</dt><dd>未定</dd></div><div><dt>販売先</dt><dd>準備中</dd></div></dl><button type="button" disabled>販売準備中</button><p className="catalog-inline-note">企画と形状の確認用です。実際の商品・完成画像ではありません。</p></div></div>}</DetailDialog>
   </main>
 }
