@@ -415,10 +415,12 @@ export function TalkStage({ portraitMode: preference, page }: { portraitMode: Po
     }
     return entry
   }
+  // 先読みは Talk にいる時だけ（外部の画像サービスへの通信を、場面を切り替えられるページに限る）。
   useEffect(() => {
+    if (!isTalk) return
     SCENE_ORDER.filter(id => id !== stageScene.id).forEach(id => pooled(id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stageScene.id])
+  }, [stageScene.id, isTalk])
 
   // 会話の話題からも、場面ボタンからも、同じ入口で切り替える。
   function changeScene(next: SceneId) {
