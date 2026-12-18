@@ -295,18 +295,11 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   .portrait-empty-handed, .portrait-with-cup { transition: opacity 220ms ease-in-out; }
   .portrait-mouth { transition: opacity 120ms ease-out; }
 }
-.hero-topics {
-  --portrait-span: max(64dvh, min(44vw, 77dvh));
-  position: absolute; z-index: 2; inset: max(70px, 12%) 0 auto;
-  height: clamp(230px, 39%, 430px);
-  display: grid; grid-template: repeat(6, minmax(0, 1fr)) / 45.2% 1fr;
-  align-items: center; pointer-events: none;
-}
+.hero-topics { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .hero-topic {
   --bubble-fill: #fff8fa;
-  grid-row: calc(1 + var(--row-offset));
   width: max-content; max-width: 100%; pointer-events: auto;
-  position: relative; min-height: clamp(44px, 5dvh, 58px); padding: 5px clamp(15px, 1.3vw, 25px);
+  position: absolute; left: 0; top: 0; min-height: clamp(44px, 5dvh, 58px); padding: 5px clamp(15px, 1.3vw, 25px);
   isolation: isolate; border: 0; border-radius: 15px;
   background: transparent; color: #782344;
   font-size: clamp(15px, 1.2vw, 23px); font-weight: 600; letter-spacing: .04em;
@@ -316,12 +309,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   width: 100%; height: 100%; overflow: visible; pointer-events: none;
   fill: var(--bubble-fill); stroke: #ac6580; stroke-linejoin: round;
 }
-.hero-topic[data-side="right"] {
-  justify-self: start; margin-left: min(18vw, calc(.19 * var(--portrait-span) + var(--row-offset) * 2px));
-}
-.hero-topic[data-side="left"] {
-  justify-self: end; margin-right: min(19vw, calc(.29 * var(--portrait-span) + var(--row-offset) * 3px));
-}
 .hero-topic[data-side="left"] .bubble-outline {
   transform: scaleX(-1);
 }
@@ -330,28 +317,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   background: transparent;
 }
 .hero-topic:focus-visible { outline: 2px solid #8a2550; outline-offset: 3px; }
-@media (min-width: 721px) and (max-width: 1100px) and (min-height: 521px) {
-  .hero-topics {
-    inset-block-start: max(64px, 11%);
-    height: min(35%, calc((50dvh - max(64px, 11dvh) - 50px) * 1.09));
-  }
-}
-@media (min-width: 721px) and (max-width: 1100px) and (max-height: 520px) and (pointer: fine) {
-  .hero-topics {
-    --row-step: clamp(23px, calc((50dvh - 102px) / 3), 44px);
-    inset-block: 0; height: auto; display: block;
-  }
-  .hero-topic { position: absolute; }
-  .hero-topic[data-side="left"] {
-    right: 54.8%; top: calc(50% - 68px + (var(--row-offset) - 2) * var(--row-step));
-  }
-  .hero-topic[data-side="left"][data-lower] {
-    top: calc(50% + 26px + (var(--row-offset) - 3) * var(--row-step));
-  }
-  .hero-topic[data-side="right"] {
-    left: 45.2%; top: calc(50px + var(--row-offset) * (88dvh - 158px) / 5);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .hero-topic { animation: topic-cycle 16s ease-in-out infinite; }
   .hero-topic:first-child { animation-delay: -8s; }
@@ -409,29 +374,7 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   .site-shell-talk:has(.talk-page) > .site-header { height: 48px; }
 }
 @media (max-width: 720px), (max-width: 960px) and (max-height: 520px) and (pointer: coarse) {
-  .hero-topics {
-    --slot-step: clamp(2px, .85dvh, 7px);
-    --slot-height: clamp(44px, 5dvh, 58px);
-    display: block; inset: max(82px, 26.5%) max(10px, 3.2%) auto auto;
-    width: min(35vw, 150px); height: auto;
-  }
-  .hero-topics .hero-topic {
-    position: absolute; right: 0;
-    top: calc(var(--row-offset) * var(--slot-step)); margin: 0;
-    min-height: var(--slot-height); padding: 4px 9px;
-    width: 100%; font-size: clamp(13px, 3.6vw, 16px);
-  }
-  .hero-topics .hero-topic:nth-child(2) {
-    top: calc(var(--slot-height) + 14px + (5 + var(--row-offset)) * var(--slot-step));
-  }
-  .hero-topics .hero-topic:first-child { right: calc(4px + var(--row-offset) * .7px); }
-  .hero-topics .hero-topic .bubble-outline { transform: none; }
-  @media (orientation: landscape) {
-    .hero-topics { left: 58%; right: auto; top: max(62px, 21%); }
-  }
-  @media (max-height: 360px) {
-    .hero-topics { --slot-step: 2px; top: 80px; }
-  }
+  .hero-topics .hero-topic { min-height: clamp(40px, 5dvh, 52px); padding: 4px 11px; font-size: clamp(13px, 3.6vw, 16px); }
 }
 
 /* A small pan toward the conversation. The nearer portrait travels farther. */
@@ -637,8 +580,8 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 }
 .scene-picker button[aria-pressed='true'] { background: #af677f; color: #fff; }
 .scene-picker button:focus-visible { outline: 2px solid #af677f; outline-offset: 2px; }
-@media (max-width: 720px) {
-  .scene-picker { left: auto; right: 8px; top: 50%; bottom: auto; flex-direction: column; align-items: stretch; border-radius: 18px; gap: 2px; padding: 6px; }
-  .scene-picker button { padding: 6px 10px; min-height: 36px; }
-  .scene-tag { left: auto; right: 8px; bottom: auto; top: calc(50% + 170px); max-width: 120px; text-align: center; }
+@media (max-width: 720px), (max-height: 520px) {
+  .scene-picker { left: 8px; top: 56px; bottom: auto; padding: 3px 6px; }
+  .scene-picker button { padding: 3px 9px; min-height: 28px; }
+  .scene-tag { left: 8px; bottom: auto; top: 92px; }
 }

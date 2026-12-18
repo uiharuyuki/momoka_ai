@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import momokaNeutral from '../assets/momoka-neutral.webp'
 import momokaTapioca from '../assets/momoka-tapioca.webp'
 import eyesHalf from '../assets/momoka-eyes-half.webp'
@@ -46,8 +46,22 @@ const topics = [
   { label: '気分転換', question: 'ももかはひと息つきたいとき、何をしているの？' },
 ]
 
-type Bubble = { topic: typeof topics[number]; slot: number }
-const slots = Array.from({ length: 12 }, (_, index) => index)
+type Side = 'left' | 'right'
+type Bubble = { topic: typeof topics[number]; side: Side; tier: number; jitter: number }
+
+// 吹き出しの置き場所は「人物の絵に対する比率」で決める（顔・髪を避ける安全線）。
+// fy: 吹き出しの中心の高さ、left/right: 吹き出しの人物側の端（絵の幅に対する位置）。
+// 規則: 左右に1つずつ（入らない画面では同じ側）、高さは毎回ちがう段で、同じ段を続けて使わない。
+// ランダムなのは「どの段か」と、人物から外へ離す小さなずれだけ。
+const TIERS = [
+  { fy: .08, left: .30, right: .87 },
+  { fy: .17, left: .28, right: .87 },
+  { fy: .26, left: .28, right: .87 },
+  { fy: .35, left: .27, right: .86 },
+  { fy: .45, left: .22, right: .85 },
+  { fy: .55, left: .19, right: .93 },
+  { fy: .65, left: .19, right: .93 },
+]
 
 function sample<T>(pool: T[]) {
   return pool[Math.floor(Math.random() * pool.length)]
@@ -55,13 +69,13 @@ function sample<T>(pool: T[]) {
 
 function drawBubble(neighbor?: Bubble, previous?: Bubble): Bubble {
   const topic = sample(topics.filter(item => item !== previous?.topic && item !== neighbor?.topic))
-  const slot = sample(slots.filter(place =>
-    (!previous || Math.floor(place / 2) !== Math.floor(previous.slot / 2)) &&
-    (!neighbor || place % 2 !== neighbor.slot % 2 || Math.abs(place - neighbor.slot) > 2)))
-  return { topic, slot }
+  const side: Side = neighbor ? (neighbor.side === 'left' ? 'right' : 'left') : sample<Side>(['left', 'right'])
+  const tiers = TIERS.map((_, index) => index).filter(index =>
+    index !== previous?.tier && (!neighbor || Math.abs(index - neighbor.tier) >= 2))
+  return { topic, side, tier: sample(tiers), jitter: Math.random() * .03 }
 }
 
-function BubbleOutline({ slot }: { slot: number }) {
+function BubbleOutline({ shape }: { shape: string }) {
   const outline = useRef<SVGSVGElement>(null)
   useLayoutEffect(() => {
     const svg = outline.current
@@ -102,8 +116,66 @@ function BubbleOutline({ slot }: { slot: number }) {
     observer.observe(portrait)
     observer.observe(stage)
     return () => observer.disconnect()
-  }, [slot])
+  }, [shape])
   return <svg className="bubble-outline" ref={outline} aria-hidden="true"><path /></svg>
+}
+
+const TAIL = 14
+const EDGE_GAP = 8
+
+function placeBubbles(container: HTMLElement, buttons: HTMLElement[], bubbles: Bubble[]) {
+  const stage = container.closest('.character-stage')
+  const portrait = stage?.querySelector('.momoka-portrait')
+  if (!portrait) return
+  const box = container.getBoundingClientRect()
+  const art = portrait.getBoundingClientRect()
+  const composer = document.querySelector('.intro-composer')?.getBoundingClientRect()
+  const minTop = box.top + 56
+  const maxBottom = (composer ? composer.top : box.bottom) - 12
+  // 場面ボタンも避ける（先に置いたものとして扱う）。
+  const picker = document.querySelector('.scene-picker')?.getBoundingClientRect()
+  const placed: DOMRect[] = picker ? [picker] : []
+  buttons.forEach((button, index) => {
+    const bubble = bubbles[index]
+    const w = button.offsetWidth
+    const h = button.offsetHeight
+    const xFor = (tierIndex: number, side: Side) => side === 'left'
+      ? art.left + art.width * (TIERS[tierIndex].left - bubble.jitter) - TAIL - w
+      : art.left + art.width * (TIERS[tierIndex].right + bubble.jitter) + TAIL
+    const fits = (x: number) => x >= box.left + EDGE_GAP && x + w <= box.right - EDGE_GAP
+    // 画面に収まる（段・側）の組を、希望に近い順に探す。狭い画面では顔側へはみ出さない段へ寄る。
+    const other: Side = bubble.side === 'left' ? 'right' : 'left'
+    const order = TIERS.map((_, tierIndex) => tierIndex).sort((a, b) => Math.abs(a - bubble.tier) - Math.abs(b - bubble.tier))
+    // どこにも収まらない極小画面は、右側の顔に近い段へ寄せ、画面端で止める（はみ出しは数px）。
+    let tierIndex = Math.min(bubble.tier, 3)
+    let side: Side = 'right'
+    let x = xFor(tierIndex, side)
+    search: for (const candidate of order) {
+      for (const candidateSide of [bubble.side, other]) {
+        const candidateX = xFor(candidate, candidateSide)
+        if (fits(candidateX)) { tierIndex = candidate; side = candidateSide; x = candidateX; break search }
+      }
+    }
+    x = Math.max(box.left + EDGE_GAP, Math.min(box.right - EDGE_GAP - w, x))
+    const tier = TIERS[tierIndex]
+    let y = art.top + art.height * tier.fy - h / 2
+    y = Math.max(minTop, Math.min(maxBottom - h, y))
+    // 先に置いたもの（別の吹き出し・場面ボタン）と重なる時は、いちばん近い空きへずらす。
+    const clashes = (top: number) => placed.some(other =>
+      x < other.right + EDGE_GAP && x + w > other.left - EDGE_GAP &&
+      top < other.bottom + EDGE_GAP && top + h > other.top - EDGE_GAP)
+    if (clashes(y)) {
+      const origin = y
+      const spots = placed.flatMap(other => [other.bottom + EDGE_GAP, other.top - EDGE_GAP - h])
+        .filter(top => top >= minTop && top + h <= maxBottom)
+        .sort((a, b) => Math.abs(a - origin) - Math.abs(b - origin))
+      y = spots.find(top => !clashes(top)) ?? y
+    }
+    placed.push(new DOMRect(x, y, w, h))
+    button.style.left = `${x - box.left}px`
+    button.style.top = `${y - box.top}px`
+    button.dataset.side = side
+  })
 }
 
 function TopicSuggestions({ onChoose }: { onChoose: (question: string) => void }) {
@@ -111,21 +183,35 @@ function TopicSuggestions({ onChoose }: { onChoose: (question: string) => void }
     const first = drawBubble()
     return [first, drawBubble(first)]
   })
+  const container = useRef<HTMLDivElement>(null)
 
   function cycle(index: number) {
     setVisible(current => current.map((bubble, i) =>
       i === index ? drawBubble(current[1 - index], bubble) : bubble))
   }
 
+  useLayoutEffect(() => {
+    const element = container.current
+    const stage = element?.closest('.character-stage')
+    const portrait = stage?.querySelector('.momoka-portrait')
+    if (!element || !stage || !portrait) return
+    const run = () => placeBubbles(element, [...element.querySelectorAll<HTMLElement>('.hero-topic')], visible)
+    run()
+    const observer = new ResizeObserver(run)
+    observer.observe(element)
+    observer.observe(portrait)
+    element.querySelectorAll('.hero-topic').forEach(button => observer.observe(button))
+    if (portrait instanceof HTMLImageElement && !portrait.complete) portrait.addEventListener('load', run, { once: true })
+    return () => observer.disconnect()
+  }, [visible])
+
   return (
-    <div className="hero-topics" role="group" aria-label="質問の候補">
-      {visible.map(({ topic, slot }, index) => (
+    <div className="hero-topics" ref={container} role="group" aria-label="質問の候補">
+      {visible.map(({ topic, side, tier }, index) => (
         <button key={index} className="hero-topic" type="button" onClick={() => onChoose(topic.question)}
-          data-side={slot % 2 ? 'right' : 'left'}
-          data-lower={slot >= 6 || undefined}
-          style={{ gridColumn: slot % 2 + 1, '--row-offset': Math.floor(slot / 2) } as CSSProperties}
+          data-side={side}
           onAnimationIteration={() => cycle(index)}>
-          <BubbleOutline slot={slot} />{topic.label}
+          <BubbleOutline shape={`${side}-${tier}`} />{topic.label}
         </button>
       ))}
     </div>
@@ -351,7 +437,8 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     if (!field) return
     field.focus({ preventScroll: true })
     requestAnimationFrame(() => {
-      field.setSelectionRange(field.value.length, field.value.length)
+      // 選択範囲があるとき（直後に全選択して入力し直す操作など）は壊さない。
+      if (field.selectionStart === field.selectionEnd) field.setSelectionRange(field.value.length, field.value.length)
       field.scrollIntoView({ block: 'center', inline: 'nearest',
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     })
