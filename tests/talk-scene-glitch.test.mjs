@@ -28,3 +28,12 @@ test('scenes can also be switched by hand through the same glitch entry', () => 
   assert.match(talk, /onClick=\{\(\) => changeScene\(id\)\}/)
   assert.match(talk, /aria-label="場面を選ぶ"/)
 })
+
+test('manual gestures: tap the character, swipe or drag sideways, horizontal wheel — never over controls', () => {
+  assert.match(talk, /function stepScene/)
+  assert.match(talk, /addEventListener\('pointerup', up\)/)
+  assert.match(talk, /addEventListener\('wheel', wheel/)
+  assert.match(talk, /closest\(blocked\)/)
+  assert.match(talk, /\.conversation-panel, \.intro-composer, \.scene-picker, \.hero-topics/)
+  assert.match(css, /\.talk-page \{ touch-action: pan-y pinch-zoom; \}/)
+})

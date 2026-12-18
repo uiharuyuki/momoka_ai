@@ -466,22 +466,25 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   100% { filter: none; opacity: 1; }
 }
 
-/* 場面を手動で選ぶ（会話の話題とは別の入口） */
+/* 場面を手動で選ぶ（会話の話題・ももかのタップ・背景のスワイプとは別の、確実な入口）。メニューと同じすりガラス風。 */
 .scene-picker {
-  position: absolute; left: 14px; bottom: 38px; z-index: 4; display: flex; align-items: center; gap: 6px;
-  padding: 5px 8px; background: rgb(255 249 244 / 82%); border: 1px solid var(--scene-line, #d8a6bb);
-  border-radius: 999px; backdrop-filter: blur(6px); font-size: 12px; color: var(--scene-ink, #5a3348);
+  position: absolute; left: 14px; bottom: 38px; z-index: 4; display: flex; align-items: center; gap: 2px;
+  padding: 4px; background: var(--tab-glass); border: 1px solid var(--tab-line); border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font-size: 12px; color: var(--tab-ink); box-shadow: 0 3px 10px rgb(80 30 60 / 8%);
 }
 .scene-picker button {
-  font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 999px;
+  font: inherit; color: inherit; background: transparent; border: 0; border-radius: 999px;
   padding: 4px 11px; min-height: 28px; cursor: pointer;
 }
-.scene-picker button[aria-pressed='true'] { background: #af677f; color: #fff; }
-.scene-picker button:focus-visible { outline: 2px solid #af677f; outline-offset: 2px; }
+.scene-picker button[aria-pressed='true'] { background: var(--tab-glass-strong); color: var(--tab-current-ink); font-weight: 700; }
+.scene-picker button:focus-visible { outline: 2px solid #8a2550; outline-offset: 1px; }
 @media (max-width: 720px), (max-height: 520px) {
-  .scene-picker { left: 8px; top: 56px; bottom: auto; padding: 3px 6px; }
+  .scene-picker { left: 8px; top: 56px; bottom: auto; padding: 3px; }
   .scene-picker button { padding: 3px 9px; min-height: 28px; }
-  }
+}
+/* 横スワイプを場面切替に使うので、Talkでは縦方向の動きだけをブラウザに任せる。 */
+.talk-page { touch-action: pan-y pinch-zoom; }
 
 /* ===== メニュー: フォルダタブ・すりガラス風（2026-12-18採用）=====
    上端からぶら下がる半透明のタブ。現在地だけ長く下がり、濃い色の塗りは使わず、不透明寄りの白と太字の濃い文字で示す。 */

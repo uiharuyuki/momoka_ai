@@ -31,6 +31,7 @@ function sceneFor(text: string): SceneId | null {
 function placeholderUrl(id: SceneId) {
   return `https://picsum.photos/seed/${id}-${Math.random().toString(36).slice(2, 8)}/1600/900`
 }
+const SCENE_ORDER: SceneId[] = ['street', 'cafe', 'room']
 const GLITCH_SWAP_MS = 240
 const GLITCH_END_MS = 520
 
@@ -390,6 +391,64 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     probe.src = url
   }
 
+  function stepScene(direction: 1 | -1) {
+    const index = SCENE_ORDER.indexOf(sceneRef.current)
+    changeScene(SCENE_ORDER[(index + direction + SCENE_ORDER.length) % SCENE_ORDER.length])
+  }
+  const stepSceneRef = useRef(stepScene)
+  useLayoutEffect(() => { stepSceneRef.current = stepScene })
+
+  // 手動切替: 立ち絵をタップ＝次の場面、背景の左右スワイプ／マウスの左右ドラッグ＝前後の場面、
+  // 横スクロール（トラックパッドの横スワイプ・Shift＋ホイール）でも切り替える。ボタン類・会話欄の上では働かない。
+  useEffect(() => {
+    const element = scene.current
+    if (!element) return
+    const blocked = 'button, input, textarea, a, .conversation-panel, .intro-composer, .scene-picker, .hero-topics'
+    let start: { x: number; y: number; id: number; onCharacter: boolean } | null = null
+    let wheelSum = 0
+    let wheelAt = 0
+    function down(event: PointerEvent) {
+      if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+      if ((event.target as Element).closest(blocked)) return
+      const art = element?.querySelector('.momoka-portrait')?.getBoundingClientRect()
+      const onCharacter = !!art && event.clientX > art.left + art.width * .3 && event.clientX < art.left + art.width * .8 &&
+        event.clientY > art.top + art.height * .08 && event.clientY < art.bottom
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId, onCharacter }
+    }
+    function up(event: PointerEvent) {
+      if (!start || event.pointerId !== start.id) return
+      const { x, y, onCharacter } = start
+      start = null
+      const dx = event.clientX - x
+      const dy = event.clientY - y
+      if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) stepSceneRef.current(dx < 0 ? 1 : -1)
+      else if (Math.hypot(dx, dy) < 10 && onCharacter) stepSceneRef.current(1)
+    }
+    function cancel() { start = null }
+    function wheel(event: WheelEvent) {
+      if ((event.target as Element).closest('.conversation-panel')) return
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+      const now = performance.now()
+      if (now - wheelAt < 900) { wheelSum = 0; return }
+      wheelSum += event.deltaX
+      if (Math.abs(wheelSum) >= 60) {
+        stepSceneRef.current(wheelSum > 0 ? 1 : -1)
+        wheelSum = 0
+        wheelAt = now
+      }
+    }
+    element.addEventListener('pointerdown', down)
+    element.addEventListener('pointerup', up)
+    element.addEventListener('pointercancel', cancel)
+    element.addEventListener('wheel', wheel, { passive: true })
+    return () => {
+      element.removeEventListener('pointerdown', down)
+      element.removeEventListener('pointerup', up)
+      element.removeEventListener('pointercancel', cancel)
+      element.removeEventListener('wheel', wheel)
+    }
+  }, [])
+
   function switchScene(text: string) {
     const next = sceneFor(text)
     if (next) changeScene(next)
@@ -484,7 +543,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
           style={stageScene.url ? { backgroundImage: `url("${stageScene.url}")` } : undefined} />
         <div className="glitch-bars"><i /><i /><i /></div>
       </div>
-      <div className="scene-picker" role="group" aria-label="場面を選ぶ">
+      <div className="scene-picker" role="group" aria-label="場面を選ぶ" title="ももかをタップ、または背景を左右にスワイプしても切り替えられます">
         {(Object.keys(sceneLabels) as SceneId[]).map(id => (
           <button key={id} type="button" aria-pressed={stageScene.id === id} onClick={() => changeScene(id)}>{sceneLabels[id]}</button>
         ))}
