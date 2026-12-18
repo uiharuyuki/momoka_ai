@@ -20,10 +20,19 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base + '#/profile')
-  const portrait = page.locator('.profile-visual img.profile-portrait')
+  // 2026-12-18: Profile の立ち絵は、ページの外側にあるステージの同じ立ち絵（.momoka-portrait）が寄って片側に立つ形になった。
+  await page.locator('main.profile-page').waitFor()
+  const portrait = page.locator('.stage-root[data-page="profile"] img.momoka-portrait')
   await portrait.waitFor()
   assert.equal(await page.locator('model-viewer').count(), 0)
+  await portrait.evaluate(img => img.decode())
   assert.ok(await portrait.evaluate(img => img.complete && img.naturalWidth > 0))
+  // 立ち絵が画面内に見えていて、本文（名前）と重ならない。
+  const art = await portrait.evaluate(img => { const r = img.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top } })
+  const name = await page.locator('#profile-name').boundingBox()
+  assert.ok(art.top < 1000 && art.right > 0 && art.left < 1440, JSON.stringify(art))
+  const face = art.left + (art.right - art.left) * .64
+  assert.ok(face < name.x, `face ${face} should stay left of the name column ${name.x}`)
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   assert.match(page.url(), /#\/profile$/)

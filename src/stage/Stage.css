@@ -7,7 +7,7 @@
 
 .site-stage {
   --stage-ink: #432d38;
-  --stage-ink-soft: #66505a;
+  --stage-ink-soft: #5c4651;
   --stage-accent: #782344;
   --stage-paper: rgb(255 248 250);
   --stage-line: rgb(120 35 68 / 26%);
@@ -70,6 +70,9 @@
 /* 縦長: ももかを上に、本文を下から重ねる。 */
 @media not all and (min-width: 721px) and (min-aspect-ratio: 6/5) {
   .talk-page-away .character-stage { transform-origin: 50% 27.5%; }
+  /* 縦長ではももかを小さめに置くので、立ち絵の下端（太ももで切れている所）が画面の途中に来る。
+     本文の紙面が上がってくる前に切れ目が見えないよう、下側をなめらかに透明へ消す。 */
+  .talk-page-away .portrait-stack { -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 92%); mask-image: linear-gradient(180deg, #000 70%, transparent 92%); }
   .stage-root[data-page='profile'] { --cam: translate(4%, 2%) scale(1.18); --fig: translate(0, 0) scale(.92); }
   .stage-root[data-page='voice'] { --cam: translate(-3%, 0) scale(1.08); --fig: translate(14vw, -1dvh) scale(.74); }
   .stage-root[data-page='activities'] { --cam: translate(5%, -1%) scale(1.14); --fig: translate(22vw, -3dvh) scale(.6); }
@@ -112,7 +115,7 @@
 }
 @media not all and (min-width: 721px) and (min-aspect-ratio: 6/5) {
   .stage-sheet {
-    margin-top: var(--sheet-top, 52dvh);
+    margin-top: var(--sheet-top, 52dvh); min-height: calc(100dvh - var(--sheet-top, 52dvh));
     padding: 26px clamp(18px, 5vw, 40px) 36px;
     background: rgb(255 248 250 / 93%);
     border-top: 1px solid var(--stage-line-strong);
@@ -160,7 +163,7 @@
 }
 .page-flash-index { font-family: var(--stage-mono); font-size: 12px; letter-spacing: .3em; }
 .page-flash-en {
-  font: 300 clamp(48px, 10vw, 156px)/1 Arial, sans-serif; letter-spacing: .14em; padding-left: .14em;
+  font: 300 clamp(40px, 7.2vw, 120px)/1 Arial, sans-serif; letter-spacing: .14em; padding-left: .14em;
   text-shadow: 0 0 22px var(--stage-glow), 0 0 2px rgb(255 248 250);
   animation: page-flash-track 1000ms cubic-bezier(.2, .7, .2, 1) both;
 }
@@ -169,21 +172,33 @@
   content: ''; position: absolute; left: 50%; bottom: -10px; width: 120%; height: 1px; translate: -50% 0;
   background: var(--stage-line-strong); transform-origin: center; animation: page-flash-line 1000ms cubic-bezier(.2, .7, .2, 1) both;
 }
+/* 長い語は少し小さく（移動中のももかに掛からないように）。 */
+.page-flash:is([data-page='activities'], [data-page='other']) .page-flash-en { font-size: clamp(32px, 5.6vw, 96px); }
+/* 見出しは、本文が出てくる側に出す（横長: 本文の列の側／縦長: 本文が上がってくる下側）。 */
 @media (min-width: 721px) and (min-aspect-ratio: 6/5) {
-  .page-flash { justify-items: var(--flash-justify, center); padding-inline: 6vw; }
-  .page-flash[data-page='profile'], .page-flash[data-page='goods'], .page-flash[data-page='other'] { --flash-justify: end; --flash-x: 74%; }
-  .page-flash[data-page='voice'], .page-flash[data-page='activities'] { --flash-justify: start; --flash-x: 26%; }
+  /* 顔の高さ（画面の上半分）を避けて、下寄りに出す。 */
+  .page-flash { justify-items: var(--flash-justify, center); align-content: end; padding: 0 6vw 15dvh; }
+  .page-flash::before { background: radial-gradient(ellipse 46% 26% at var(--flash-x, 50%) 76%, rgb(255 248 250 / 78%), rgb(255 248 250 / 0) 100%); }
+  .page-flash:is([data-page='profile'], [data-page='goods'], [data-page='other'], [data-page='talk']) { --flash-justify: end; --flash-x: 74%; }
+  .page-flash:is([data-page='voice'], [data-page='activities']) { --flash-justify: start; --flash-x: 26%; }
 }
-@keyframes page-flash { 0% { opacity: 0; } 16% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
+@media not all and (min-width: 721px) and (min-aspect-ratio: 6/5) {
+  .page-flash { align-content: end; padding-bottom: 20dvh; }
+  .page-flash::before { background: radial-gradient(ellipse 70% 22% at 50% 74%, rgb(255 248 250 / 80%), rgb(255 248 250 / 0) 100%); }
+}
+@keyframes page-flash { 0% { opacity: 0; } 14% { opacity: 1; } 58% { opacity: 1; } 86% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes page-flash-track { 0% { letter-spacing: .3em; filter: blur(6px); } 22% { letter-spacing: .14em; filter: blur(0); } 100% { letter-spacing: .12em; } }
 @keyframes page-flash-line { 0% { transform: scaleX(0); } 30% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .page-flash { display: none; } }
 
 /* 見出しのあとで本文が落ち着く。 */
 @media (prefers-reduced-motion: no-preference) {
-  .site-stage[data-flash] .stage-sheet { animation: sheet-settle 560ms 480ms cubic-bezier(.2, .7, .2, 1) both; }
+  /* 見出しが消えかけたところで、紙色のベールと本文が出てくる（移動中のももかは霞ませない）。 */
+  .site-stage[data-flash] .stage-sheet { animation: sheet-settle 500ms 620ms cubic-bezier(.2, .7, .2, 1) both; }
+  .site-stage[data-flash] .stage-page::before { animation: veil-in 560ms 420ms ease both; }
 }
 @keyframes sheet-settle { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ----- 衣装: 同じ立ち絵の上でのクロスフェード ----- */
 .portrait-stack [data-costume-id] { opacity: 0; z-index: 1; }
@@ -367,6 +382,7 @@
 .stage-page .voice-time { color: var(--stage-ink-soft); font-family: var(--stage-mono); }
 .stage-page .voice-script { border-top: 0; }
 .stage-page .voice-script summary { color: var(--stage-accent); font-weight: 600; }
+.stage-page .voice-script small, .stage-page .voice-script p { color: var(--stage-ink); }
 .stage-page .voice-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
 .stage-page .voice-card {
   grid-template-columns: 34px minmax(0, 1fr) 44px; gap: 14px; min-height: 0; padding: 14px 0;
@@ -403,6 +419,7 @@
 
 /* NotFound */
 .stage-page .page-heading { margin: 0 0 24px; text-align: left; }
+.stage-page .page-heading .stage-label { margin: 0; color: var(--stage-accent); font-size: 11px; }
 .stage-page .page-heading h1 { margin-top: 10px; font-size: clamp(26px, 3vw, 40px); font-weight: 600; }
 .stage-page .back-to-talk { text-align: left; }
 .stage-page .back-to-talk a { color: var(--stage-accent); font-weight: 600; }
@@ -441,5 +458,16 @@
 .wire-dialog h2 { font-size: 20px; font-weight: 600; letter-spacing: .04em; color: #782344; }
 .wire-dialog p { line-height: 1.9; font-size: 14px; }
 
+/* 320px前後の幅: ロゴ（MOMOKA ／ AI VTUBER）がMENUタブに隠れないよう、少し小さくする。 */
+@media (max-width: 360px) {
+  .site-stage:not(.site-shell-talk) .logo-placeholder { gap: 9px; }
+  .site-stage:not(.site-shell-talk) .brand-wordmark { font-size: 17px; letter-spacing: .12em; }
+  .site-stage:not(.site-shell-talk) .brand-tagline { padding-left: 9px; font-size: 8px; letter-spacing: .1em; }
+}
+
 /* スマホなどで縦スクロールバーの溝が出る環境でも、場面の色に近い紙色にする。 */
 html:has(.site-stage) { background: #f3e6de; }
+
+/* Talk へ戻った直後は、ももかがまだ移動中。吹き出しは移動が終わって置き直されてから見せる（顔に重ならないように）。 */
+.site-stage[data-flash] .hero-topics { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .hero-topics { transition: opacity 280ms ease; } }
