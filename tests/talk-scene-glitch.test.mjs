@@ -22,3 +22,9 @@ test('placeholder scene images are temporary and tagged', () => {
   assert.match(talk, /picsum\.photos/)
   assert.match(talk, /仮の背景画像/)
 })
+
+test('scenes can also be switched by hand through the same glitch entry', () => {
+  assert.match(talk, /function changeScene/)
+  assert.match(talk, /onClick=\{\(\) => changeScene\(id\)\}/)
+  assert.match(talk, /aria-label="場面を選ぶ"/)
+})

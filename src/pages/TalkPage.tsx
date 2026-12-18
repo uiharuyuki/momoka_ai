@@ -293,16 +293,22 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     glitchTimers.current.push(window.setTimeout(() => setGlitching(false), GLITCH_END_MS))
   }
 
-  function switchScene(text: string) {
-    const next = sceneFor(text)
-    if (!next || next === sceneRef.current) return
+  // 会話の話題からも、場面ボタンからも、同じ入口で切り替える。
+  function changeScene(next: SceneId) {
+    if (next === sceneRef.current) return
+    const previous = sceneRef.current
     sceneRef.current = next
     if (next === 'street') { runGlitch(() => setStageScene({ id: next, url: null })); return }
     const url = placeholderUrl(next)
     const probe = new Image()
-    probe.onload = () => runGlitch(() => setStageScene({ id: next, url }))
-    probe.onerror = () => { sceneRef.current = stageScene.id }
+    probe.onload = () => { if (sceneRef.current === next) runGlitch(() => setStageScene({ id: next, url })) }
+    probe.onerror = () => { if (sceneRef.current === next) sceneRef.current = previous }
     probe.src = url
+  }
+
+  function switchScene(text: string) {
+    const next = sceneFor(text)
+    if (next) changeScene(next)
   }
 
   function submitText(text: string) {
@@ -392,6 +398,12 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
         <div className="scene-photo" data-on={stageScene.url ? '' : undefined}
           style={stageScene.url ? { backgroundImage: `url("${stageScene.url}")` } : undefined} />
         <div className="glitch-bars"><i /><i /><i /></div>
+      </div>
+      <div className="scene-picker" role="group" aria-label="場面を選ぶ">
+        <span className="scene-picker-label" aria-hidden="true">場面</span>
+        {(Object.keys(sceneLabels) as SceneId[]).map(id => (
+          <button key={id} type="button" aria-pressed={stageScene.id === id} onClick={() => changeScene(id)}>{sceneLabels[id]}</button>
+        ))}
       </div>
       {stageScene.url && <p className="scene-tag" aria-hidden="true">場面：{sceneLabels[stageScene.id]}（仮の背景画像）</p>}
 

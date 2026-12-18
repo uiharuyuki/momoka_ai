@@ -623,3 +623,23 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   78% { filter: drop-shadow(4px 0 0 rgb(0 220 255 / 50%)); }
   100% { filter: none; opacity: 1; }
 }
+
+/* 場面を手動で選ぶ（会話の話題とは別の入口） */
+.scene-picker {
+  position: absolute; left: 14px; bottom: 38px; z-index: 4; display: flex; align-items: center; gap: 6px;
+  padding: 5px 8px; background: rgb(255 249 244 / 82%); border: 1px solid var(--scene-line, #d8a6bb);
+  border-radius: 999px; backdrop-filter: blur(6px); font-size: 12px; color: var(--scene-ink, #5a3348);
+}
+.scene-picker-label { padding: 0 4px; font-weight: 700; letter-spacing: .08em; }
+.scene-picker button {
+  font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 999px;
+  padding: 4px 11px; min-height: 28px; cursor: pointer;
+}
+.scene-picker button[aria-pressed='true'] { background: #af677f; color: #fff; }
+.scene-picker button:focus-visible { outline: 2px solid #af677f; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .scene-picker { left: auto; right: 8px; top: 50%; bottom: auto; flex-direction: column; align-items: stretch; border-radius: 18px; gap: 2px; padding: 6px; }
+  .scene-picker-label { text-align: center; padding: 0 0 2px; }
+  .scene-picker button { padding: 6px 10px; min-height: 36px; }
+  .scene-tag { left: auto; right: 8px; bottom: auto; top: calc(50% + 170px); max-width: 120px; text-align: center; }
+}
