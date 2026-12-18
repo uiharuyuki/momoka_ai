@@ -33,6 +33,7 @@ function placeholderUrl(id: SceneId) {
   return `https://picsum.photos/seed/${id}-${Math.random().toString(36).slice(2, 8)}/1600/900`
 }
 const SCENE_ORDER: SceneId[] = ['street', 'cafe', 'room']
+const SWIPE_LIMIT = .2 // スワイプ・ドラッグで背景が動く量（画面幅に対する割合）。ここに届くと切り替わる。
 const GLITCH_SWAP_MS = 240
 const GLITCH_END_MS = 520
 
@@ -379,17 +380,39 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     glitchTimers.current.push(window.setTimeout(() => setGlitching(false), GLITCH_END_MS))
   }
 
+  // 仮の背景画像は、切替の前に先読みして貯めておく（スワイプで隣の場面がすぐ見えるように）。使うたびに新しい画像を用意する。
+  type PooledImage = { url: string; ready: boolean; onReady?: () => void }
+  const pool = useRef<Partial<Record<SceneId, PooledImage>>>({})
+  function pooled(id: SceneId): PooledImage | null {
+    if (id === 'street') return null
+    let entry = pool.current[id]
+    if (!entry) {
+      const created: PooledImage = { url: placeholderUrl(id), ready: false }
+      entry = created
+      pool.current[id] = created
+      const image = new Image()
+      image.onload = () => { created.ready = true; created.onReady?.() }
+      image.src = created.url
+    }
+    return entry
+  }
+  useEffect(() => {
+    SCENE_ORDER.filter(id => id !== stageScene.id).forEach(id => pooled(id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stageScene.id])
+
   // 会話の話題からも、場面ボタンからも、同じ入口で切り替える。
   function changeScene(next: SceneId) {
     if (next === sceneRef.current) return
-    const previous = sceneRef.current
     sceneRef.current = next
-    if (next === 'street') { runGlitch(() => setStageScene({ id: next, url: null })); return }
-    const url = placeholderUrl(next)
-    const probe = new Image()
-    probe.onload = () => { if (sceneRef.current === next) runGlitch(() => setStageScene({ id: next, url })) }
-    probe.onerror = () => { if (sceneRef.current === next) sceneRef.current = previous }
-    probe.src = url
+    const entry = pooled(next)
+    if (!entry) { runGlitch(() => setStageScene({ id: next, url: null })); return }
+    const apply = () => {
+      if (sceneRef.current !== next) return
+      runGlitch(() => { delete pool.current[next]; setStageScene({ id: next, url: entry.url }) })
+    }
+    if (entry.ready) apply()
+    else entry.onReady = apply
   }
 
   function stepScene(direction: 1 | -1) {
@@ -409,9 +432,10 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     if (!element || !camera || !peek) return
     const blocked = 'button, input, textarea, a, .conversation-panel, .intro-composer, .scene-picker, .hero-topics'
     type Side = 'next' | 'prev'
-    type Neighbor = { id: SceneId; url: string | null; ready: boolean }
+    type Neighbor = { id: SceneId; entry: PooledImage | null }
+    const isReady = (neighbor: Neighbor) => !neighbor.entry || neighbor.entry.ready
     const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let start: { x: number; y: number; id: number; at: number; onCharacter: boolean } | null = null
+    let start: { x: number; y: number; id: number; onCharacter: boolean } | null = null
     let dragging = false
     let busy = false
     let prepared: Record<Side, Neighbor> | null = null
@@ -421,15 +445,12 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
 
     function make(direction: 1 | -1): Neighbor {
       const id = SCENE_ORDER[(SCENE_ORDER.indexOf(sceneRef.current) + direction + SCENE_ORDER.length) % SCENE_ORDER.length]
-      if (id === 'street') return { id, url: null, ready: true }
-      const neighbor: Neighbor = { id, url: placeholderUrl(id), ready: false }
-      const image = new Image()
-      image.onload = () => { neighbor.ready = true; if (shownSide && prepared?.[shownSide] === neighbor) paintPeek(neighbor) }
-      image.src = neighbor.url!
+      const neighbor: Neighbor = { id, entry: pooled(id) }
+      if (neighbor.entry && !neighbor.entry.ready) neighbor.entry.onReady = () => { if (shownSide && prepared?.[shownSide] === neighbor) paintPeek(neighbor) }
       return neighbor
     }
     function paintPeek(neighbor: Neighbor) {
-      peek!.style.backgroundImage = neighbor.url && neighbor.ready ? `url("${neighbor.url}")` : ''
+      peek!.style.backgroundImage = neighbor.entry?.ready ? `url("${neighbor.entry.url}")` : ''
     }
     function showPeek(side: Side) {
       if (!prepared) prepared = { next: make(1), prev: make(-1) }
@@ -449,6 +470,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       prepared = null
     }
     function moveTo(offset: number, animate: boolean) {
+      if (animate) void camera!.offsetWidth // 直前の位置から動き出すように、先に位置を確定させる
       camera!.style.transition = animate ? 'translate 320ms cubic-bezier(.2, .8, .2, 1)' : 'none'
       camera!.style.translate = offset ? `${offset}px 0` : ''
     }
@@ -465,13 +487,14 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       if (!neighbor) { cancelBack(); return }
       busy = true
       // 画像がまだ届いていなければ、その場で少し待つ（届かなければ元へ戻す）。
-      for (let waited = 0; !neighbor.ready && waited < 1500; waited += 50) await sleep(50)
-      if (!neighbor.ready) { cancelBack(); return }
+      for (let waited = 0; !isReady(neighbor) && waited < 1500; waited += 50) await sleep(50)
+      if (!isReady(neighbor)) { cancelBack(); return }
       const width = element!.clientWidth
       moveTo(side === 'next' ? -width : width, !reduced())
       settle(() => {
         sceneRef.current = neighbor.id
-        flushSync(() => setStageScene({ id: neighbor.id, url: neighbor.url }))
+        delete pool.current[neighbor.id]
+        flushSync(() => setStageScene({ id: neighbor.id, url: neighbor.entry?.url ?? null }))
         moveTo(0, false)
         hidePeek()
         busy = false
@@ -494,7 +517,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       const art = element?.querySelector('.momoka-portrait')?.getBoundingClientRect()
       const onCharacter = !!art && event.clientX > art.left + art.width * .3 && event.clientX < art.left + art.width * .8 &&
         event.clientY > art.top + art.height * .08 && event.clientY < art.bottom
-      start = { x: event.clientX, y: event.clientY, id: event.pointerId, at: performance.now(), onCharacter }
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId, onCharacter }
     }
     function move(event: PointerEvent) {
       if (!start || event.pointerId !== start.id) return
@@ -507,27 +530,28 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
         element!.classList.add('is-dragging')
         window.getSelection()?.removeAllRanges()
       }
-      const width = element!.clientWidth
-      showPeek(dx < 0 ? 'next' : 'prev')
-      moveTo(Math.max(-width, Math.min(width, dx)) * .9, false)
+      // 背景は画面幅の20%まで指に付いて動く（隣の場面がその分だけ見える）。20%に届いた時点で、残りを自動で切り替える。
+      const limit = element!.clientWidth * SWIPE_LIMIT
+      const side: Side = dx < 0 ? 'next' : 'prev'
+      showPeek(side)
+      if (Math.abs(dx) < limit) { moveTo(dx, false); return }
+      moveTo(side === 'next' ? -limit : limit, false)
+      start = null
+      dragging = false
+      element!.classList.remove('is-dragging')
+      void commit(side)
     }
     function up(event: PointerEvent) {
       if (!start || event.pointerId !== start.id) return
-      const { x, y, at, onCharacter } = start
+      const { x, y, onCharacter } = start
       const wasDragging = dragging
       start = null
       dragging = false
       element!.classList.remove('is-dragging')
       const dx = event.clientX - x
       const dy = event.clientY - y
-      if (wasDragging) {
-        const side: Side = dx < 0 ? 'next' : 'prev'
-        // 目安: 画面幅の18%（80〜160px）まで動かすか、素早くはじけば切り替える。
-        const distance = Math.abs(dx)
-        const flick = distance >= 40 && distance / Math.max(1, performance.now() - at) > .6
-        if (distance >= Math.min(160, Math.max(80, element!.clientWidth * .18)) || flick) void commit(side)
-        else cancelBack()
-      } else if (Math.hypot(dx, dy) < 10 && onCharacter) stepSceneRef.current(1)
+      if (wasDragging) cancelBack()
+      else if (Math.hypot(dx, dy) < 10 && onCharacter) stepSceneRef.current(1)
     }
     function cancel() {
       if (!dragging) { start = null; return }
@@ -560,6 +584,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       element.removeEventListener('pointercancel', cancel)
       element.removeEventListener('wheel', wheel)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function switchScene(text: string) {
