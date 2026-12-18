@@ -483,6 +483,15 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   .scene-picker { left: 8px; top: 56px; bottom: auto; padding: 3px; }
   .scene-picker button { padding: 3px 9px; min-height: 28px; }
 }
+/* スワイプ／ドラッグ中に見える、隣の場面（背景は指に付いて動き、立ち絵はその場に残る）。 */
+.scene-peek {
+  position: absolute; top: -3px; left: calc(100% - 3px); width: calc(100% + 6px); height: calc(100% + 6px);
+  display: none; background: #e7d3dc center / cover no-repeat; filter: saturate(.85);
+}
+.scene-peek[data-on] { display: block; }
+.scene-peek[data-side='prev'] { left: calc(-100% - 3px); }
+.scene-peek[data-scene='street'] { background-image: url('../assets/shopping-street-background.webp'); filter: blur(1.5px) saturate(.81); }
+.talk-page.is-dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; }
 /* 横スワイプを場面切替に使うので、Talkでは縦方向の動きだけをブラウザに任せる。 */
 .talk-page { touch-action: pan-y pinch-zoom; }
 

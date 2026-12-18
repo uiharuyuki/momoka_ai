@@ -37,3 +37,11 @@ test('manual gestures: tap the character, swipe or drag sideways, horizontal whe
   assert.match(talk, /\.conversation-panel, \.intro-composer, \.scene-picker, \.hero-topics/)
   assert.match(css, /\.talk-page \{ touch-action: pan-y pinch-zoom; \}/)
 })
+
+test('swipe and drag move the background with the finger and show the next scene before settling', () => {
+  assert.match(talk, /className="scene-peek"/)
+  assert.match(talk, /function commit\(side: Side\)/)
+  assert.match(talk, /flushSync\(\(\) => setStageScene/)
+  assert.match(talk, /setPointerCapture/)
+  assert.match(css, /\.scene-peek\[data-side='prev'\]/)
+})

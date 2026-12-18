@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { FormEvent } from 'react'
 import momokaNeutral from '../assets/momoka-neutral.webp'
 import momokaTapioca from '../assets/momoka-tapioca.webp'
@@ -398,51 +399,163 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
   const stepSceneRef = useRef(stepScene)
   useLayoutEffect(() => { stepSceneRef.current = stepScene })
 
-  // 手動切替: 立ち絵をタップ＝次の場面、背景の左右スワイプ／マウスの左右ドラッグ＝前後の場面、
-  // 横スクロール（トラックパッドの横スワイプ・Shift＋ホイール）でも切り替える。ボタン類・会話欄の上では働かない。
+  // 手動切替: 立ち絵をタップ＝次の場面（グリッチ）。背景の左右スワイプ／マウスの左右ドラッグ＝背景が指に付いて動き、
+  // 隣の場面が少し見えて、離すと続きがアニメーションで切り替わる。横スクロール（トラックパッドの横スワイプ・Shift＋ホイール）は
+  // 同じ動きを自動で行う。ボタン類・会話欄の上では働かない。
   useEffect(() => {
     const element = scene.current
-    if (!element) return
+    const camera = element?.querySelector<HTMLElement>('.street-camera')
+    const peek = element?.querySelector<HTMLElement>('.scene-peek')
+    if (!element || !camera || !peek) return
     const blocked = 'button, input, textarea, a, .conversation-panel, .intro-composer, .scene-picker, .hero-topics'
-    let start: { x: number; y: number; id: number; onCharacter: boolean } | null = null
+    type Side = 'next' | 'prev'
+    type Neighbor = { id: SceneId; url: string | null; ready: boolean }
+    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let start: { x: number; y: number; id: number; at: number; onCharacter: boolean } | null = null
+    let dragging = false
+    let busy = false
+    let prepared: Record<Side, Neighbor> | null = null
+    let shownSide: Side | null = null
     let wheelSum = 0
     let wheelAt = 0
+
+    function make(direction: 1 | -1): Neighbor {
+      const id = SCENE_ORDER[(SCENE_ORDER.indexOf(sceneRef.current) + direction + SCENE_ORDER.length) % SCENE_ORDER.length]
+      if (id === 'street') return { id, url: null, ready: true }
+      const neighbor: Neighbor = { id, url: placeholderUrl(id), ready: false }
+      const image = new Image()
+      image.onload = () => { neighbor.ready = true; if (shownSide && prepared?.[shownSide] === neighbor) paintPeek(neighbor) }
+      image.src = neighbor.url!
+      return neighbor
+    }
+    function paintPeek(neighbor: Neighbor) {
+      peek!.style.backgroundImage = neighbor.url && neighbor.ready ? `url("${neighbor.url}")` : ''
+    }
+    function showPeek(side: Side) {
+      if (!prepared) prepared = { next: make(1), prev: make(-1) }
+      if (shownSide === side) return
+      shownSide = side
+      const neighbor = prepared[side]
+      peek!.dataset.on = ''
+      peek!.dataset.side = side
+      peek!.dataset.scene = neighbor.id
+      paintPeek(neighbor)
+    }
+    function hidePeek() {
+      camera!.style.transition = ''
+      delete peek!.dataset.on
+      peek!.style.backgroundImage = ''
+      shownSide = null
+      prepared = null
+    }
+    function moveTo(offset: number, animate: boolean) {
+      camera!.style.transition = animate ? 'translate 320ms cubic-bezier(.2, .8, .2, 1)' : 'none'
+      camera!.style.translate = offset ? `${offset}px 0` : ''
+    }
+    function settle(done: () => void) {
+      if (reduced()) { done(); return }
+      let finished = false
+      const finish = () => { if (finished) return; finished = true; camera!.removeEventListener('transitionend', finish); done() }
+      camera!.addEventListener('transitionend', finish)
+      window.setTimeout(finish, 420)
+    }
+    const sleep = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms))
+    async function commit(side: Side) {
+      const neighbor = prepared?.[side]
+      if (!neighbor) { cancelBack(); return }
+      busy = true
+      // 画像がまだ届いていなければ、その場で少し待つ（届かなければ元へ戻す）。
+      for (let waited = 0; !neighbor.ready && waited < 1500; waited += 50) await sleep(50)
+      if (!neighbor.ready) { cancelBack(); return }
+      const width = element!.clientWidth
+      moveTo(side === 'next' ? -width : width, !reduced())
+      settle(() => {
+        sceneRef.current = neighbor.id
+        flushSync(() => setStageScene({ id: neighbor.id, url: neighbor.url }))
+        moveTo(0, false)
+        hidePeek()
+        busy = false
+      })
+    }
+    function cancelBack() {
+      busy = true
+      moveTo(0, !reduced())
+      settle(() => { hidePeek(); busy = false })
+    }
+    function autoSlide(side: Side) {
+      if (busy) return
+      showPeek(side)
+      void commit(side)
+    }
+
     function down(event: PointerEvent) {
-      if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+      if (busy || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
       if ((event.target as Element).closest(blocked)) return
       const art = element?.querySelector('.momoka-portrait')?.getBoundingClientRect()
       const onCharacter = !!art && event.clientX > art.left + art.width * .3 && event.clientX < art.left + art.width * .8 &&
         event.clientY > art.top + art.height * .08 && event.clientY < art.bottom
-      start = { x: event.clientX, y: event.clientY, id: event.pointerId, onCharacter }
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId, at: performance.now(), onCharacter }
+    }
+    function move(event: PointerEvent) {
+      if (!start || event.pointerId !== start.id) return
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      if (!dragging) {
+        if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.2) return
+        dragging = true
+        element!.setPointerCapture(event.pointerId)
+        element!.classList.add('is-dragging')
+        window.getSelection()?.removeAllRanges()
+      }
+      const width = element!.clientWidth
+      showPeek(dx < 0 ? 'next' : 'prev')
+      moveTo(Math.max(-width, Math.min(width, dx)) * .9, false)
     }
     function up(event: PointerEvent) {
       if (!start || event.pointerId !== start.id) return
-      const { x, y, onCharacter } = start
+      const { x, y, at, onCharacter } = start
+      const wasDragging = dragging
       start = null
+      dragging = false
+      element!.classList.remove('is-dragging')
       const dx = event.clientX - x
       const dy = event.clientY - y
-      if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) stepSceneRef.current(dx < 0 ? 1 : -1)
-      else if (Math.hypot(dx, dy) < 10 && onCharacter) stepSceneRef.current(1)
+      if (wasDragging) {
+        const side: Side = dx < 0 ? 'next' : 'prev'
+        // 目安: 画面幅の18%（80〜160px）まで動かすか、素早くはじけば切り替える。
+        const distance = Math.abs(dx)
+        const flick = distance >= 40 && distance / Math.max(1, performance.now() - at) > .6
+        if (distance >= Math.min(160, Math.max(80, element!.clientWidth * .18)) || flick) void commit(side)
+        else cancelBack()
+      } else if (Math.hypot(dx, dy) < 10 && onCharacter) stepSceneRef.current(1)
     }
-    function cancel() { start = null }
+    function cancel() {
+      if (!dragging) { start = null; return }
+      start = null
+      dragging = false
+      element!.classList.remove('is-dragging')
+      cancelBack()
+    }
     function wheel(event: WheelEvent) {
       if ((event.target as Element).closest('.conversation-panel')) return
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
       const now = performance.now()
-      if (now - wheelAt < 900) { wheelSum = 0; return }
+      if (busy || now - wheelAt < 900) { wheelSum = 0; return }
       wheelSum += event.deltaX
       if (Math.abs(wheelSum) >= 60) {
-        stepSceneRef.current(wheelSum > 0 ? 1 : -1)
+        autoSlide(wheelSum > 0 ? 'next' : 'prev')
         wheelSum = 0
         wheelAt = now
       }
     }
     element.addEventListener('pointerdown', down)
+    element.addEventListener('pointermove', move)
     element.addEventListener('pointerup', up)
     element.addEventListener('pointercancel', cancel)
     element.addEventListener('wheel', wheel, { passive: true })
     return () => {
       element.removeEventListener('pointerdown', down)
+      element.removeEventListener('pointermove', move)
       element.removeEventListener('pointerup', up)
       element.removeEventListener('pointercancel', cancel)
       element.removeEventListener('wheel', wheel)
@@ -541,6 +654,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
       <div className="street-camera" aria-hidden="true">
         <div className="scene-photo" data-on={stageScene.url ? '' : undefined}
           style={stageScene.url ? { backgroundImage: `url("${stageScene.url}")` } : undefined} />
+        <div className="scene-peek" />
         <div className="glitch-bars"><i /><i /><i /></div>
       </div>
       <div className="scene-picker" role="group" aria-label="場面を選ぶ" title="ももかをタップ、または背景を左右にスワイプしても切り替えられます">
