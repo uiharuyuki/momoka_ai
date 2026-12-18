@@ -582,3 +582,44 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   .menu-links li + li { border-top-color: #e6d6d9; }
   .menu-links a[aria-current="page"] { color: var(--menu-ink); }
 }
+
+/* ===== 場面切替（仮）: 仮背景＋グリッチ演出。文字・入力欄には効かせない ===== */
+.scene-photo { position: absolute; inset: -3px; background: center / cover no-repeat; opacity: 0; filter: saturate(.85); }
+.scene-photo[data-on] { opacity: 1; }
+.glitch-bars { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; }
+.glitch-bars i { position: absolute; left: 0; right: 0; height: 7%; }
+.glitch-bars i:nth-child(1) { top: 18%; background: rgb(255 40 140 / 45%); }
+.glitch-bars i:nth-child(2) { top: 46%; background: rgb(40 220 255 / 45%); }
+.glitch-bars i:nth-child(3) { top: 71%; background: rgb(255 40 140 / 35%); }
+.scene-tag {
+  position: absolute; left: 14px; bottom: 10px; z-index: 3; margin: 0; padding: 3px 9px;
+  font-size: 11px; color: #fff; background: rgb(60 30 80 / 55%); border-radius: 999px; pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .talk-page[data-glitch] .glitch-bars { animation: glitch-bars .52s steps(1, end); }
+  .talk-page[data-glitch] .street-camera { animation: glitch-bg .52s steps(1, end); }
+  .talk-page[data-glitch] .portrait-depth { animation: glitch-chara .52s steps(1, end); }
+}
+@keyframes glitch-bars {
+  0% { opacity: 0; } 10% { opacity: 1; transform: translateX(-14px); } 24% { opacity: 0; }
+  36% { opacity: 1; transform: translateX(18px); } 50% { opacity: .7; transform: translateX(-8px); }
+  64% { opacity: 0; } 80% { opacity: .6; transform: translateX(10px); } 92% { opacity: 0; } 100% { opacity: 0; }
+}
+@keyframes glitch-bg {
+  0% { translate: 0 0; filter: none; }
+  10% { translate: -10px 0; filter: drop-shadow(8px 0 0 rgb(255 0 110 / 50%)) drop-shadow(-8px 0 0 rgb(0 220 255 / 50%)); }
+  26% { translate: 8px 0; filter: hue-rotate(28deg) saturate(1.3); }
+  42% { translate: -6px 0; filter: drop-shadow(-6px 0 0 rgb(255 0 110 / 45%)) drop-shadow(6px 0 0 rgb(0 220 255 / 45%)); }
+  58% { translate: 4px 0; filter: none; }
+  76% { translate: -3px 0; filter: hue-rotate(-20deg); }
+  100% { translate: 0 0; filter: none; }
+}
+@keyframes glitch-chara {
+  0% { filter: none; opacity: 1; }
+  12% { filter: drop-shadow(7px 0 0 rgb(255 0 110 / 60%)) drop-shadow(-7px 0 0 rgb(0 220 255 / 60%)); }
+  30% { filter: hue-rotate(40deg) saturate(1.4); opacity: .88; }
+  46% { filter: drop-shadow(-6px 0 0 rgb(255 0 110 / 55%)) drop-shadow(6px 0 0 rgb(0 220 255 / 55%)); opacity: 1; }
+  64% { filter: none; }
+  78% { filter: drop-shadow(4px 0 0 rgb(0 220 255 / 50%)); }
+  100% { filter: none; opacity: 1; }
+}

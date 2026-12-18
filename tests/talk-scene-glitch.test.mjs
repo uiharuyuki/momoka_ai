@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+const talk = readFileSync(new URL('../src/pages/TalkPage.tsx', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../src/pages/TalkDesign.css', import.meta.url), 'utf8')
+
+test('topic words choose a scene and a change runs the glitch swap', () => {
+  assert.match(talk, /function sceneFor/)
+  assert.match(talk, /switchScene\(normalized\)/)
+  assert.match(talk, /runGlitch\(\(\) => setStageScene/)
+  assert.match(talk, /data-glitch=\{glitching/)
+})
+
+test('glitch only touches background and character, and respects reduced motion', () => {
+  assert.match(css, /prefers-reduced-motion: no-preference\)\s*\{[^@]*\.talk-page\[data-glitch\] \.street-camera/)
+  assert.doesNotMatch(css, /\[data-glitch\][^{]*(message-form|conversation-panel|intro-composer)/)
+  assert.match(talk, /prefers-reduced-motion: reduce[\s\S]{0,60}swap\(\)/)
+})
+
+test('placeholder scene images are temporary and tagged', () => {
+  assert.match(talk, /picsum\.photos/)
+  assert.match(talk, /仮の背景画像/)
+})

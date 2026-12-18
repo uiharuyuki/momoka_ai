@@ -17,6 +17,23 @@ const tapiocaReply = 'デモ用の固定返信だよ。今日はタピオカミ�
 const INPUT_LIMIT = 100
 function countInput(text: string) { return Array.from(text.trim()).length }
 
+// 場面切替の仮実装: 話題から場面を決め、切替時にグリッチを挟む。
+// 街は既存の背景、ほかは仮の背景画像（Picsum）。正式な背景ができたら差し替える。
+type SceneId = 'street' | 'cafe' | 'room'
+type Scene = { id: SceneId; url: string | null }
+const sceneLabels: Record<SceneId, string> = { street: '街', cafe: 'カフェ', room: '自室' }
+function sceneFor(text: string): SceneId | null {
+  if (/紅茶|お菓子|カフェ|飲み物|タピオカ/.test(text)) return 'cafe'
+  if (/休日|休みの日|気分転換|楽しみ/.test(text)) return 'street'
+  if (/自己紹介|名字|読み方|活動/.test(text)) return 'room'
+  return null
+}
+function placeholderUrl(id: SceneId) {
+  return `https://picsum.photos/seed/${id}-${Math.random().toString(36).slice(2, 8)}/1600/900`
+}
+const GLITCH_SWAP_MS = 240
+const GLITCH_END_MS = 520
+
 const topics = [
   { label: '好きな紅茶', question: 'ももかはどんな紅茶が好き？' },
   { label: '普段の活動', question: 'ももかは普段どんな活動をしているの？' },
@@ -128,6 +145,10 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
   const portraitModeRef = useRef<PortraitMode>(portraitMode)
   useLayoutEffect(() => { portraitModeRef.current = portraitMode }, [portraitMode])
   const scene = useRef<HTMLElement>(null)
+  const [stageScene, setStageScene] = useState<Scene>({ id: 'street', url: null })
+  const [glitching, setGlitching] = useState(false)
+  const sceneRef = useRef<SceneId>('street')
+  const glitchTimers = useRef<number[]>([])
   const history = useRef<HTMLDivElement>(null)
   const textInput = useRef<HTMLInputElement>(null)
   const composing = useRef(false)
@@ -263,6 +284,27 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     if (element) element.scrollTop = element.scrollHeight
   }, [messages])
 
+  function runGlitch(swap: () => void) {
+    glitchTimers.current.forEach(id => window.clearTimeout(id))
+    glitchTimers.current = []
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); return }
+    setGlitching(true)
+    glitchTimers.current.push(window.setTimeout(swap, GLITCH_SWAP_MS))
+    glitchTimers.current.push(window.setTimeout(() => setGlitching(false), GLITCH_END_MS))
+  }
+
+  function switchScene(text: string) {
+    const next = sceneFor(text)
+    if (!next || next === sceneRef.current) return
+    sceneRef.current = next
+    if (next === 'street') { runGlitch(() => setStageScene({ id: next, url: null })); return }
+    const url = placeholderUrl(next)
+    const probe = new Image()
+    probe.onload = () => runGlitch(() => setStageScene({ id: next, url }))
+    probe.onerror = () => { sceneRef.current = stageScene.id }
+    probe.src = url
+  }
+
   function submitText(text: string) {
     const normalized = text.trim()
     if (!normalized || countInput(text) > INPUT_LIMIT || composing.current || replyPending) return
@@ -273,6 +315,7 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
     setReplyPending(true)
     setInput('')
     setMode('conversation')
+    switchScene(normalized)
     if (replyTimer.current !== null) window.clearTimeout(replyTimer.current)
     replyTimer.current = window.setTimeout(() => {
       const mockReply = portraitModeRef.current === 'tapioca' ? tapiocaReply : neutralReply
@@ -343,9 +386,14 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
   )
 
   return (
-    <main ref={scene} id="main-content" className={`talk-page talk-page-${mode}`}>
+    <main ref={scene} id="main-content" className={`talk-page talk-page-${mode}`} data-glitch={glitching ? 'on' : undefined} data-scene={stageScene.id}>
       <h1 className="visually-hidden">Talk</h1>
-      <div className="street-camera" aria-hidden="true" />
+      <div className="street-camera" aria-hidden="true">
+        <div className="scene-photo" data-on={stageScene.url ? '' : undefined}
+          style={stageScene.url ? { backgroundImage: `url("${stageScene.url}")` } : undefined} />
+        <div className="glitch-bars"><i /><i /><i /></div>
+      </div>
+      {stageScene.url && <p className="scene-tag" aria-hidden="true">場面：{sceneLabels[stageScene.id]}（仮の背景画像）</p>}
 
       <section className="character-stage" aria-label="キャラクター表示エリア">
         <div className="portrait-depth">
