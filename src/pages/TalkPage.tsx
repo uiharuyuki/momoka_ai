@@ -51,16 +51,14 @@ type Bubble = { topic: typeof topics[number]; side: Side; tier: number; jitter: 
 
 // 吹き出しの置き場所は「人物の絵に対する比率」で決める（顔・髪を避ける安全線）。
 // fy: 吹き出しの中心の高さ、left/right: 吹き出しの人物側の端（絵の幅に対する位置）。
-// 規則: 左右に1つずつ（入らない画面では同じ側）、高さは毎回ちがう段で、同じ段を続けて使わない。
+// 規則: 左右に1つずつ（入らない画面では同じ側）、高さは顔の高さから胸の高さまでの5段に絞り、同じ段を続けて使わない。
 // ランダムなのは「どの段か」と、人物から外へ離す小さなずれだけ。
 const TIERS = [
-  { fy: .08, left: .30, right: .87 },
-  { fy: .17, left: .28, right: .87 },
-  { fy: .26, left: .28, right: .87 },
-  { fy: .35, left: .27, right: .86 },
-  { fy: .45, left: .22, right: .85 },
-  { fy: .55, left: .19, right: .93 },
-  { fy: .65, left: .19, right: .93 },
+  { fy: .20, left: .28, right: .87 },
+  { fy: .27, left: .28, right: .87 },
+  { fy: .34, left: .27, right: .86 },
+  { fy: .41, left: .24, right: .85 },
+  { fy: .48, left: .21, right: .86 },
 ]
 
 function sample<T>(pool: T[]) {
@@ -147,7 +145,7 @@ function placeBubbles(container: HTMLElement, buttons: HTMLElement[], bubbles: B
     const other: Side = bubble.side === 'left' ? 'right' : 'left'
     const order = TIERS.map((_, tierIndex) => tierIndex).sort((a, b) => Math.abs(a - bubble.tier) - Math.abs(b - bubble.tier))
     // どこにも収まらない極小画面は、右側の顔に近い段へ寄せ、画面端で止める（はみ出しは数px）。
-    let tierIndex = Math.min(bubble.tier, 3)
+    let tierIndex = Math.min(bubble.tier, 2)
     let side: Side = 'right'
     let x = xFor(tierIndex, side)
     search: for (const candidate of order) {
