@@ -180,9 +180,6 @@
 @media (max-width: 720px) {
   .site-shell-talk .site-header { grid-template-columns: minmax(0, 1fr) 44px; }
 }
-@media (max-width: 720px) and (max-height: 520px) and (orientation: landscape) {
-  .site-shell-talk .site-header .brand-tagline { display: none; }
-}
 
 /* Scroll desktop content inside the app so native scrollbars do not resize the fixed navigation. */
 @media (min-width: 721px) and (min-height: 521px), (min-width: 961px), (min-width: 721px) and (pointer: fine) {
@@ -221,13 +218,8 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
   color: var(--scene-ink);
   background: transparent;
 }
-.site-shell-talk:has(.talk-page) .brand-wordmark { font-size: clamp(22px, 2.07vw, 48px); letter-spacing: .15em; }
-.site-shell-talk:has(.talk-page) .logo-placeholder { gap: clamp(9px, 1.3vw, 30px); }
-.site-shell-talk:has(.talk-page) .brand-tagline {
-  display: flex; align-items: center; gap: .8em;
-  padding: 0; border: 0; color: inherit; font-size: clamp(11px, 1.06vw, 24px);
-}
-.site-shell-talk:has(.talk-page) .brand-tagline::before { content: '/'; color: #aa9180; }
+/* Talk（導入・会話とも）では、左右のロゴ文字（MOMOKA／AI VTUBER）は出さない。ほかのページのヘッダーでは従来どおり出る。 */
+.site-shell-talk:has(.talk-page) .site-header .logo-placeholder { display: none; }
 .talk-page { position: relative; display: block; isolation: isolate; overflow: clip; background: #f0dfc8; }
 .street-camera { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
 .street-camera::before {
@@ -417,49 +409,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 
 @media (min-width: 721px) and (max-width: 960px) and (max-height: 520px) and (pointer: coarse) {
   .talk-page::after { background: linear-gradient(180deg, rgb(255 247 239 / 94%), rgb(255 248 240 / 77%) 6%, transparent 17%), rgb(255 231 218 / 24%); }
-}
-@media (min-width: 721px) and (min-height: 521px), (min-width: 961px), (min-width: 721px) and (pointer: fine) {
-  .site-shell-talk:has(.talk-page-intro) .logo-placeholder {
-    --label-inset: calc(2.1vw + 9px);
-    position: fixed;
-    top: 50%;
-    right: var(--label-inset);
-    min-height: 44px;
-    margin-top: -22px;
-  }
-  .site-shell-talk:has(.talk-page-intro) .logo-placeholder > span {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 14px;
-    margin: 0;
-    border: 0;
-    border-block: 5px solid transparent;
-    background: rgb(255 255 255 / 86%) padding-box;
-    color: #202022;
-    font: 600 18px/1.2 Arial, sans-serif;
-    letter-spacing: .055em;
-    white-space: nowrap;
-  }
-  .site-shell-talk:has(.talk-page-intro) .logo-placeholder .brand-tagline {
-    position: fixed;
-    top: 50%;
-    left: var(--label-inset);
-    margin-top: -22px;
-  }
-  .site-shell-talk:has(.talk-page-intro) .brand-tagline::before { content: none; }
-  @media (prefers-reduced-motion: no-preference) {
-    .site-shell-talk:has(.talk-page-intro) .logo-placeholder > span {
-      animation: talk-label-reveal 560ms ease-in-out backwards;
-    }
-    .site-shell-talk:has(.talk-page-intro) .logo-placeholder > .brand-wordmark {
-      animation-delay: 180ms;
-    }
-  }
-}
-@keyframes talk-label-reveal {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0); }
 }
 
 /* Intro: character centered, composer bottom-center (desktop); notes shared with mobile. */

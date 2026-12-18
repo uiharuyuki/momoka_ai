@@ -30,3 +30,8 @@ test('old pink bar menu styling is gone', () => {
 test('the old pink underline on the current tab is switched off', () => {
   assert.match(design, /\.navigation a\.active::after \{ content: none; \}/)
 })
+
+test('Talk no longer shows the side logo labels; other pages keep the header logo', () => {
+  assert.match(design, /\.site-shell-talk:has\(\.talk-page\) \.site-header \.logo-placeholder \{ display: none; \}/)
+  assert.doesNotMatch(design, /talk-label-reveal|--label-inset/)
+})
