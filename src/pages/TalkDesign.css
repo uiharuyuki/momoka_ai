@@ -490,9 +490,8 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 
 /* Intro: character centered, composer bottom-center (desktop); notes shared with mobile. */
 .intro-note {
-  position: absolute; left: 12px; top: calc(100% + 5px); margin: 0; padding: 3px 10px;
-  background: none; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .02em;
-  text-shadow: 0 0 3px rgb(50 20 45 / 95%), 0 0 7px rgb(50 20 45 / 80%), 0 1px 2px rgb(50 20 45 / 90%);
+  position: absolute; left: 24px; top: calc(100% + 5px); margin: 0; padding: 0;
+  background: none; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .04em; opacity: .92;
 }
 .reopen-talk {
   position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0;
@@ -535,10 +534,6 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 .glitch-bars i:nth-child(1) { top: 18%; background: rgb(255 40 140 / 45%); }
 .glitch-bars i:nth-child(2) { top: 46%; background: rgb(40 220 255 / 45%); }
 .glitch-bars i:nth-child(3) { top: 71%; background: rgb(255 40 140 / 35%); }
-.scene-tag {
-  position: absolute; left: 14px; bottom: 10px; z-index: 3; margin: 0; padding: 3px 9px;
-  font-size: 11px; color: #fff; background: rgb(60 30 80 / 55%); border-radius: 999px; pointer-events: none;
-}
 @media (prefers-reduced-motion: no-preference) {
   .talk-page[data-glitch] .glitch-bars { animation: glitch-bars .52s steps(1, end); }
   .talk-page[data-glitch] .street-camera { animation: glitch-bg .52s steps(1, end); }
@@ -583,5 +578,4 @@ html:has(body.talk-is-open) { scrollbar-gutter: auto; }
 @media (max-width: 720px), (max-height: 520px) {
   .scene-picker { left: 8px; top: 56px; bottom: auto; padding: 3px 6px; }
   .scene-picker button { padding: 3px 9px; min-height: 28px; }
-  .scene-tag { left: 8px; bottom: auto; top: 92px; }
-}
+  }

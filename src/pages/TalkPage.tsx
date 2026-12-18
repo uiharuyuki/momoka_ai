@@ -491,7 +491,6 @@ export function TalkPage({ portraitMode: preference }: { portraitMode: PortraitM
           <button key={id} type="button" aria-pressed={stageScene.id === id} onClick={() => changeScene(id)}>{sceneLabels[id]}</button>
         ))}
       </div>
-      {stageScene.url && <p className="scene-tag" aria-hidden="true">場面：{sceneLabels[stageScene.id]}（仮の背景画像）</p>}
 
       <section className="character-stage" aria-label="キャラクター表示エリア">
         <div className="portrait-depth">

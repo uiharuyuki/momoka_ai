@@ -18,9 +18,9 @@ test('glitch only touches background and character, and respects reduced motion'
   assert.match(talk, /prefers-reduced-motion: reduce[\s\S]{0,60}swap\(\)/)
 })
 
-test('placeholder scene images are temporary and tagged', () => {
+test('placeholder scene images are temporary (Picsum)', () => {
   assert.match(talk, /picsum\.photos/)
-  assert.match(talk, /仮の背景画像/)
+  assert.doesNotMatch(talk, /scene-tag/)
 })
 
 test('scenes can also be switched by hand through the same glitch entry', () => {
