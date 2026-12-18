@@ -122,3 +122,8 @@
 - 誕生日・身長を公開するかの決定後に Profile の値を更新。
 - 正式な背景（カフェ・自室）ができたら Picsum をやめ、Privacy の一文を外す。
 - ローディング（14. ピント合わせ）は未着手のまま。
+
+### 作業中止時点の現状（2026-12-18、利用枠のため中止）
+- できている所: 上記の地続きのステージ・ページ構図・見出しの一瞬表示・衣装3種（正式候補素材）・内容の移植・テスト追加。最終コミット時点で tsc / lint / npm test 50件 / build は成功を確認済み。
+- 途中の所: 最終コミット後のブラウザテスト通し再実行（continuous-stage・responsive 19幅・profile-design・content-tabs）は、実行中に中止したため最終状態での結果は未取得（直前のコミット e8a49f7 時点では continuous-stage 18/18、responsive 19/19 成功。その後の変更は文書のみ）。
+- 再開時の最初の一手: `npm ci` → `npm run build` → `npx vite preview --host 127.0.0.1 --port 4302` を起動し、`REVIEW_BASE_URL=http://127.0.0.1:4302/momoka_ai/ REVIEW_ARTIFACTS_DIR=<任意> node tests/continuous-stage.browser.mjs` と `tests/responsive-layout.browser.mjs` を再実行して結果を確認する。
